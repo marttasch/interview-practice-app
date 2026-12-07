@@ -2,19 +2,31 @@ import streamlit as st
 import os
 import dotenv
 from openai import OpenAI
+from openai.types import CompletionUsage
+from openai.types.chat import ChatCompletionMessageParam
 from typing import Literal  # CHANGED: needed for fixed values in the models below
 from pydantic import BaseModel
 
+from prompts import SYSTEM_PROMPTS  # NEW: system prompts live in prompts.py
+
 _ = dotenv.load_dotenv(dotenv.find_dotenv())
 
-client = OpenAI(
-    api_key = os.environ.get('OPENROUTER_API_KEY'),
-    base_url = "https://openrouter.ai/api/v1"
-)
+
+# NEW: @st.cache_resource creates the client ONCE instead of on every rerun
+# (Streamlit reruns the whole script on every click)
+@st.cache_resource
+def get_client() -> OpenAI:
+    return OpenAI(
+        api_key=os.environ.get("OPENROUTER_API_KEY"),
+        base_url="https://openrouter.ai/api/v1",
+    )
+
+
+client = get_client()
 
 
 def get_completion(prompt, model="openai/gpt-6-luna"):
-    messages = [{"role": "user", "content": prompt}]
+    messages: list[ChatCompletionMessageParam] = [{"role": "user", "content": prompt}]
     response = client.chat.completions.create(
         model=model,
         messages=messages,
@@ -25,39 +37,84 @@ def get_completion(prompt, model="openai/gpt-6-luna"):
 
 # =======
 
-# Pydantic models = the "shape" of the JSON the LLM has to return (Stage 1)
-# CHANGED: class names now in PascalCase and singular (one object = one Skill);
-#          the plural lives in the field name, e.g. skills: list[Skill]
-
-class Role(BaseModel):                     # CHANGED: ROLE -> Role
+class Role(BaseModel):
     title: str
-    # CHANGED: list["senior", "junior"] -> Literal[...]
-    #   list[X] means "a list of type X", so Pydantic searched for a class named "senior".
-    #   Literal[...] means "exactly one of these values". Added intern/mid/lead as well.
     seniority: Literal["intern", "junior", "mid", "senior", "lead"] | None
     company: str | None
     summary: str
 
-class Skill(BaseModel):                    # CHANGED: SKILLS -> Skill
+class Skill(BaseModel):
     name: str
-    # CHANGED: typo "catrgory" -> "category"; str -> Literal (fixed values from the mockup)
     category: Literal["technical", "tool", "soft"]
-    # CHANGED: str -> Literal (fixed values from the mockup)
     priority: Literal["must-have", "nice-to-have"]
-    evidence: str                          # quote from the JD (helps spot hallucinations)
+    evidence: str
 
-class Topic(BaseModel):                    # CHANGED: TOPICS -> Topic
+class Topic(BaseModel):
     name: str
-    difficulty: Literal["easy", "medium", "hard"]  # CHANGED: list[...] -> Literal[...]
+    difficulty: Literal["easy", "medium", "hard"]
     why: str
     example_questions: list[str]
 
-class Task(BaseModel):                     # CHANGED: TASKS -> Task
+class Task(BaseModel):
     task: str
-    frequency: Literal["daily", "weekly", "monthly"]  # CHANGED: list[...] -> Literal[...]
+    frequency: Literal["daily", "weekly", "monthly"]
 
-class JobAnalysis(BaseModel):              # CHANGED: JD_OUTPUT_STRUCTURE -> JobAnalysis
-    role: Role                             # one JD = one role, so no list
+class JobAnalysis(BaseModel):
+    role: Role
     skills: list[Skill]
-    topics: list[Topic]                    # CHANGED: Topic -> list[Topic] (a JD has many topics)
-    tasks: list[Task]                      # CHANGED: Task -> list[Task] (a JD has many tasks)
+    topics: list[Topic]
+    tasks: list[Task]
+
+
+# =======
+# API call
+# =======
+
+DEFAULT_MODEL = "openai/gpt-6-luna"
+
+
+def analyse_jd(jd_text: str, system_prompt: str, model: str = DEFAULT_MODEL,
+               temperature: float = 0.2) -> tuple[JobAnalysis, CompletionUsage | None]:
+    """Send the JD to the LLM and get a validated JobAnalysis back.
+
+    Returns (analysis, usage) so you can also look at the token counts.
+    """
+    messages: list[ChatCompletionMessageParam] = [
+        {"role": "system", "content": system_prompt},  # 🎭 the rules
+        {"role": "user", "content": jd_text},          # 📄 the data
+    ]
+    # .parse() + response_format=JobAnalysis = structured output:
+    # the SDK turns the Pydantic model into a JSON schema, sends it along,
+    # and turns the answer back into a JobAnalysis object.
+    response = client.chat.completions.parse(
+        model=model,
+        messages=messages,
+        temperature=temperature,
+        response_format=JobAnalysis,
+    )
+    message = response.choices[0].message
+    if message.parsed is None:  # e.g. the model refused or returned invalid JSON
+        raise ValueError(f"No structured output. Refusal: {message.refusal}")
+    return message.parsed, response.usage
+
+
+# =======
+# Minimal UI (just enough to test prompts)
+# =======
+
+st.set_page_config(page_title="Interview prep · JD analyser", page_icon="🎯")
+st.title("🎯 Interview prep")
+
+with st.sidebar:
+    st.header("Developer settings")
+    prompt_name = st.selectbox("System prompt", list(SYSTEM_PROMPTS))
+    temperature = st.slider("Temperature", 0.0, 1.0, 0.2, step=0.1)
+
+jd = st.text_area("Job description", height=250, placeholder="Paste the job posting here…")
+
+if st.button("Analyse", type="primary", disabled=not jd.strip()):
+    with st.spinner("Analysing…"):
+        analysis, usage = analyse_jd(jd, SYSTEM_PROMPTS[prompt_name], temperature=temperature)
+    if usage:
+        st.caption(f"Tokens: {usage.prompt_tokens} in · {usage.completion_tokens} out")
+    st.json(analysis.model_dump())

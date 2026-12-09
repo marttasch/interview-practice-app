@@ -29,6 +29,12 @@ DIFFICULTY_LABEL = {
     "easy": ":green-badge[:material/check_circle: Easy]",
 }
 DIFFICULTY_ORDER = list(DIFFICULTY_LABEL)  # hard -> medium -> easy
+FREQUENCY_LABEL = {
+    "daily": ":blue-badge[:material/today: Daily]",
+    "weekly": ":violet-badge[:material/date_range: Weekly]",
+    "monthly": ":gray-badge[:material/calendar_month: Monthly]",
+}
+FREQUENCY_ORDER = list(FREQUENCY_LABEL)  # daily -> weekly -> monthly
 
 
 def render_analysis(analysis: JobAnalysis) -> None:
@@ -91,13 +97,20 @@ def render_analysis(analysis: JobAnalysis) -> None:
                         st.markdown(":blue[:material/record_voice_over: **Possible interview questions**]")
                         st.markdown("\n".join(f"{n}. {q}" for n, q in enumerate(topic.example_questions, 1)))
 
-    # 📋 Tasks: simple table
+    # 📋 Tasks: one-column card list, most frequent first
     with tab_tasks:
-        st.dataframe(
-            [{"Task": t.task, "Frequency": t.frequency} for t in analysis.tasks],
-            hide_index=True,
-            alt=f"{len(analysis.tasks)} responsibilities of the role and how often they happen",
+        tasks = sorted(analysis.tasks, key=lambda t: FREQUENCY_ORDER.index(t.frequency))
+        counts = " · ".join(
+            f"{FREQUENCY_LABEL[f]} {n}" for f in FREQUENCY_ORDER
+            if (n := sum(t.frequency == f for t in tasks))
         )
+        st.markdown(f"**{len(tasks)} tasks in this role** {counts}")
+        if not tasks:
+            st.caption("No tasks found in the job description.")
+        for task in tasks:
+            with st.container(border=True, horizontal=True, vertical_alignment="center"):
+                st.markdown(f":material/task_alt: {task.task}", width="stretch")
+                st.markdown(FREQUENCY_LABEL[task.frequency], width="content")
 
     # 🧩 Raw JSON for debugging / prompt comparison
     with tab_json:

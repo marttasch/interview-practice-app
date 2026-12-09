@@ -23,6 +23,10 @@ CATEGORY_LABEL = {
     "tool": ":violet-badge[:material/build: Tool]",
     "soft": ":green-badge[:material/forum: Soft skill]",
 }
+CATEGORY_PILL = {"technical": ":material/code: Technical", "tool": ":material/build: Tool",
+                 "soft": ":material/forum: Soft skill"}
+PRIORITY_ORDER = list(PRIORITY_LABEL)  # must-have -> nice-to-have
+CATEGORY_ORDER = list(CATEGORY_LABEL)  # technical -> tool -> soft
 DIFFICULTY_LABEL = {
     "hard": ":red-badge[:material/local_fire_department: Hard]",
     "medium": ":orange-badge[:material/trending_up: Medium]",
@@ -55,19 +59,31 @@ def render_analysis(analysis: JobAnalysis) -> None:
          ":material/checklist: Tasks", ":material/data_object: Raw JSON"]
     )
 
-    # 🧠 Skills: must-have vs nice-to-have side by side
+    # 🧠 Skills: one sorted card list (must-have first), filterable by category
     with tab_skills:
-        col_must, col_nice = st.columns(2)
-        for col, priority in ((col_must, "must-have"), (col_nice, "nice-to-have")):
-            skills = [s for s in analysis.skills if s.priority == priority]
-            with col:
-                st.markdown(f"#### {PRIORITY_LABEL[priority]} ({len(skills)})")
-                if not skills:
-                    st.caption("None listed in the job description.")
-                for skill in skills:
-                    with st.container(border=True):
-                        st.markdown(f"**{skill.name}** {CATEGORY_LABEL[skill.category]}")
-                        st.caption(f"“{skill.evidence}”")
+        skills = sorted(analysis.skills, key=lambda s: (
+            PRIORITY_ORDER.index(s.priority), CATEGORY_ORDER.index(s.category)))
+        counts = " · ".join(
+            f"{PRIORITY_LABEL[p]} {n}" for p in PRIORITY_ORDER
+            if (n := sum(s.priority == p for s in skills))
+        )
+        st.markdown(f"**{len(skills)} skills asked for** {counts}")
+        # 🔎 Filter: only offer categories that actually appear in this JD
+        present = [c for c in CATEGORY_ORDER if any(s.category == c for s in skills)]
+        picked = st.pills(
+            "Filter by category", present, selection_mode="multi", default=present,
+            format_func=lambda c: CATEGORY_PILL[c], label_visibility="collapsed",
+        )
+        shown = [s for s in skills if s.category in picked]
+        if not shown:
+            st.caption("No skills to show. Pick a category above.")
+        for skill in shown:
+            with st.container(border=True):
+                with st.container(horizontal=True, vertical_alignment="center"):
+                    st.markdown(f"**{skill.name}**", width="stretch")
+                    st.markdown(f"{PRIORITY_LABEL[skill.priority]} {CATEGORY_LABEL[skill.category]}",
+                                width="content")
+                st.caption(f":material/format_quote: *{skill.evidence}*")
 
     # 📚 Topics: responsive card grid, hardest first
     with tab_topics:

@@ -6,7 +6,7 @@ import streamlit as st
 from openai.types import CompletionUsage
 
 from backend.analyser import (
-    DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, DEVELOPER_MODE, PROVIDERS, AnalysisError, analyse_jd,
+    DEFAULT_PROMPT, DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, DEVELOPER_MODE, PROVIDERS, AnalysisError, analyse_jd,
 )
 from backend.models import JobAnalysis
 from backend.prompts import SYSTEM_PROMPTS
@@ -52,6 +52,33 @@ def page_css() -> str:
     return f"""<style>
         /* 🗂️ Tabs: bordered, bigger "real tabs"; the active one in the accent color */
         .stTabs [role="tablist"] {{ gap: 0.5rem; }}
+        /* 📌 Sticky tab header: the tab bar + each tab's summary/filter (.st-key-tab_head_*)
+           stay under the app header while you scroll, so you always see where you are.
+           top: app header 3.75rem + tab bar 3rem (measured: 54px at 18px base font).
+           6.7rem = the head slides a hair UNDER the bar, so no gap shows between them */
+        .stTabs [role="tablist"] {{
+            position: sticky;
+            top: 3.75rem;
+            z-index: 11;
+            padding-top: 0.5rem;
+        }}
+        /* sticky goes on Streamlit's wrapper div: the keyed container sits alone in it,
+           and sticky can't move outside its parent (it would never stick) */
+        [data-testid="stLayoutWrapper"]:has(> [class*="st-key-tab_head"]) {{
+            position: sticky;
+            top: 6.7rem;
+            z-index: 10;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+        }}
+        /* 🎨 Solid page background for the sticky parts, so cards don't shine through.
+           CSS can't read the theme color, so every box from .stApp (which has it) down
+           to the sticky parts INHERITS it: always the right color, light or dark,
+           even right after switching themes (Python's st.context.theme can lag behind). */
+        .stApp *:has(.stTabs [role="tablist"]), .stApp *:has([class*="st-key-tab_head"]),
+        .stTabs [role="tablist"], [class*="st-key-tab_head"] {{
+            background-color: inherit;
+        }}
         .stTabs [data-testid="stTab"] {{
             padding: 0.6rem 1.2rem;
             border: 1px solid rgba(128, 128, 128, 0.35);
@@ -134,23 +161,25 @@ def render_analysis(analysis: JobAnalysis) -> None:
             f"{PRIORITY_LABEL[p]} {n}" for p in PRIORITY_ORDER
             if (n := sum(s.priority == p for s in skills))
         )
-        st.markdown(f"**{len(skills)} skills asked for** {counts}")
-        # 🔎 Filter: only offer categories that actually appear in this JD
-        present = [c for c in CATEGORY_ORDER if any(s.category == c for s in skills)]
-        st.caption(":material/filter_list: Show skills by category (click to hide or show)")
-        picked = st.pills(
-            "Filter by category", present, selection_mode="multi", default=present,
-            format_func=lambda c: CATEGORY_PILL[c], label_visibility="collapsed",
-        )
+        # 📌 key -> sticky tab header (CSS .st-key-tab_head_*)
+        with st.container(key="tab_head_skills"):
+            st.markdown(f"**{len(skills)} skills asked for** {counts}")
+            # 🔎 Filter: only offer categories that actually appear in this JD
+            present = [c for c in CATEGORY_ORDER if any(s.category == c for s in skills)]
+            st.caption(":material/filter_list: Show skills by category (click to hide or show)")
+            picked = st.pills(
+                "Filter by category", present, selection_mode="multi", default=present,
+                format_func=lambda c: CATEGORY_PILL[c], label_visibility="collapsed",
+            )
         shown = [s for s in skills if s.category in picked]
         if not shown:
             st.caption("No skills to show. Pick a category above.")
         for skill in shown:
-            with st.container(border=True):
-                with st.container(horizontal=True, vertical_alignment="center"):
-                    st.markdown(f"**{skill.name}**", width="stretch")
-                    st.markdown(f"{PRIORITY_LABEL[skill.priority]} {CATEGORY_LABEL[skill.category]}",
-                                width="content")
+            # Chips always UNDER the name (like Topics + Tasks): a side-by-side row
+            # wrapped on long names, so the chips jumped between right and below.
+            with st.container(border=True, gap="small"):
+                st.markdown(f"**{skill.name}**")
+                st.markdown(f"{PRIORITY_LABEL[skill.priority]} {CATEGORY_LABEL[skill.category]}")
                 # normal text size (st.caption was too small to read)
                 st.markdown(f":gray[:material/format_quote: *{skill.evidence}*]")
 
@@ -161,7 +190,8 @@ def render_analysis(analysis: JobAnalysis) -> None:
             f"{DIFFICULTY_LABEL[d]} {n}" for d in DIFFICULTY_ORDER
             if (n := sum(t.difficulty == d for t in topics))
         )
-        st.markdown(f"**{len(topics)} topics to prepare** {counts}")
+        with st.container(key="tab_head_topics"):  # 📌 sticky tab header
+            st.markdown(f"**{len(topics)} topics to prepare** {counts}")
         # 📐 Responsive grid via CSS: a card is at least 460px wide, so the grid
         # drops to 1 column when there's no room for 2 (e.g. half-screen window).
         # (st.columns only stacks below 640px and would break the hard->easy order.)
@@ -189,7 +219,8 @@ def render_analysis(analysis: JobAnalysis) -> None:
             f"{FREQUENCY_LABEL[f]} {n}" for f in FREQUENCY_ORDER
             if (n := sum(t.frequency == f for t in tasks))
         )
-        st.markdown(f"**{len(tasks)} tasks in this role** {counts}")
+        with st.container(key="tab_head_tasks"):  # 📌 sticky tab header
+            st.markdown(f"**{len(tasks)} tasks in this role** {counts}")
         if not tasks:
             st.caption("No tasks found in the job description.")
         for task in tasks:
@@ -261,7 +292,7 @@ def load_run(run: dict) -> None:
 # =======
 
 provider, model = DEFAULT_PROVIDER, PROVIDERS[DEFAULT_PROVIDER]["default_model"]
-prompt_name, temperature = next(iter(SYSTEM_PROMPTS)), DEFAULT_TEMPERATURE
+prompt_name, temperature = DEFAULT_PROMPT, DEFAULT_TEMPERATURE
 
 if DEVELOPER_MODE:
     with st.sidebar:
@@ -276,7 +307,8 @@ if DEVELOPER_MODE:
             "Model", models, index=models.index(PROVIDERS[provider]["default_model"]),
             accept_new_options=True, help="Edit the list in config.toml, or type any model ID.",
         )
-        prompt_name = st.selectbox("System prompt", list(SYSTEM_PROMPTS))
+        prompt_name = st.selectbox("System prompt", list(SYSTEM_PROMPTS),
+                                   index=list(SYSTEM_PROMPTS).index(DEFAULT_PROMPT))
         temperature = st.slider("Temperature", 0.0, 1.0, DEFAULT_TEMPERATURE, step=0.1)
 
         st.divider()
@@ -294,6 +326,7 @@ if DEVELOPER_MODE:
 # 📝 Input card: heading + text area + button in one highlighted box (key -> CSS class .st-key-jd_box)
 with st.container(border=True, key="jd_box"):
     st.subheader(":material/description: Job description", anchor=False)
+    st.caption("Paste your job description here.")  # small + light gray: a hint, not a heading
     # label hidden: the subheader above already says what goes here (label stays for screen readers)
     jd = st.text_area("Job description", key="jd", height=250, label_visibility="collapsed",
                       placeholder="Paste the full job posting here: role, requirements, responsibilities…")

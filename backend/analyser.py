@@ -1,7 +1,9 @@
 """Stage 1: the LLM call that turns a job description into a JobAnalysis."""
 
 import os
+import tomllib
 from functools import lru_cache
+from pathlib import Path
 
 import dotenv
 from openai import OpenAI
@@ -12,20 +14,31 @@ from backend.models import JobAnalysis
 
 _ = dotenv.load_dotenv(dotenv.find_dotenv())
 
-DEFAULT_MODEL = "openai/gpt-6-luna"
-DEFAULT_TEMPERATURE = 0.2
+# ⚙️ Providers, models and defaults live in config.toml (project root).
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "config.toml"
+CONFIG = tomllib.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+
+PROVIDERS: dict[str, dict] = CONFIG["providers"]
+if url := os.environ.get("LMSTUDIO_BASE_URL"):  # .env override for a moved server
+    PROVIDERS["lmstudio"]["base_url"] = url
+
+DEFAULT_PROVIDER: str = CONFIG["defaults"]["provider"]
+DEFAULT_TEMPERATURE: float = CONFIG["defaults"]["temperature"]
+DEFAULT_MODEL: str = PROVIDERS[DEFAULT_PROVIDER]["default_model"]
 
 
 class AnalysisError(Exception):
     """The model call failed or returned no usable structured output."""
 
 
-@lru_cache(maxsize=1)
-def get_client() -> OpenAI:
-    """Create the OpenRouter client once (lru_cache = plain-Python version of st.cache_resource)."""
+@lru_cache(maxsize=None)
+def get_client(provider: str = DEFAULT_PROVIDER) -> OpenAI:
+    """Create one client per provider (lru_cache = plain-Python version of st.cache_resource)."""
+    cfg = PROVIDERS[provider]
     return OpenAI(
-        api_key=os.environ.get("OPENROUTER_API_KEY"),
-        base_url="https://openrouter.ai/api/v1",
+        api_key=os.environ.get(cfg["api_key_env"], "not-set"),
+        base_url=cfg["base_url"],
+        timeout=cfg["timeout"],
     )
 
 
@@ -34,6 +47,7 @@ def analyse_jd(
     system_prompt: str,
     model: str = DEFAULT_MODEL,
     temperature: float = DEFAULT_TEMPERATURE,
+    provider: str = DEFAULT_PROVIDER,
 ) -> tuple[JobAnalysis, CompletionUsage | None]:
     """Send the JD to the LLM and get a validated JobAnalysis back.
 
@@ -47,14 +61,14 @@ def analyse_jd(
         # .parse() + response_format=JobAnalysis = structured output:
         # the SDK turns the Pydantic model into a JSON schema, sends it along,
         # and turns the answer back into a JobAnalysis object.
-        response = get_client().chat.completions.parse(
+        response = get_client(provider).chat.completions.parse(
             model=model,
             messages=messages,
             temperature=temperature,
             response_format=JobAnalysis,
         )
     except Exception as e:  # network, auth, invalid JSON, ...
-        raise AnalysisError(f"Model call failed ({model}): {e}") from e
+        raise AnalysisError(f"Model call failed ({provider}/{model}): {e}") from e
 
     message = response.choices[0].message
     if message.parsed is None:  # e.g. the model refused

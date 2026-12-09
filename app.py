@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from backend.analyser import DEFAULT_MODEL, DEFAULT_TEMPERATURE, AnalysisError, analyse_jd
+from backend.analyser import DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, PROVIDERS, AnalysisError, analyse_jd
 from backend.models import JobAnalysis
 from backend.prompts import SYSTEM_PROMPTS
 from backend.run_logger import record_run
@@ -80,6 +80,16 @@ st.caption("Paste a job description to see the role, the skills it asks for and 
 
 with st.sidebar:
     st.header("Developer settings")
+    provider = st.radio(
+        "Provider", list(PROVIDERS), index=list(PROVIDERS).index(DEFAULT_PROVIDER),
+        format_func=lambda p: PROVIDERS[p]["label"],
+        help="LM Studio runs on your own hardware: free, and the JD never leaves your network.",
+    )
+    models = PROVIDERS[provider]["models"]
+    model = st.selectbox(
+        "Model", models, index=models.index(PROVIDERS[provider]["default_model"]),
+        accept_new_options=True, help="Edit the list in config.toml, or type any model ID.",
+    )
     prompt_name = st.selectbox("System prompt", list(SYSTEM_PROMPTS))
     temperature = st.slider("Temperature", 0.0, 1.0, DEFAULT_TEMPERATURE, step=0.1)
 
@@ -89,15 +99,18 @@ jd = st.text_area("Job description", height=250, placeholder="Paste the job post
 # so you don't pay for a new API call every time.
 if st.button("Analyse", type="primary", icon=":material/search:", disabled=not jd.strip()):
     with st.spinner("Analysing…"):
-        log = {"model": DEFAULT_MODEL, "prompt_version": prompt_name, "temperature": temperature}
+        log = {"provider": provider, "model": model,
+               "prompt_version": prompt_name, "temperature": temperature}
         try:
             analysis, usage = analyse_jd(
-                jd, SYSTEM_PROMPTS[prompt_name], model=DEFAULT_MODEL, temperature=temperature
+                jd, SYSTEM_PROMPTS[prompt_name],
+                model=model, temperature=temperature, provider=provider,
             )
             record_run(jd, analysis, usage=usage, **log)  # 📝 feeds the eval dataset
             st.session_state["analysis"] = analysis
             st.session_state["usage"] = usage
             st.session_state["analysis_prompt"] = prompt_name
+            st.session_state["analysis_model"] = f"{provider}/{model}"
         except AnalysisError as e:  # show API / parsing problems on the page
             record_run(jd, None, error=str(e), **log)
             st.error(str(e), title="Analysis failed")
@@ -106,6 +119,7 @@ if "analysis" in st.session_state:
     usage = st.session_state.get("usage")
     if usage:
         st.caption(
+            f"Model: {st.session_state['analysis_model']} · "
             f"Prompt: {st.session_state['analysis_prompt']} · "
             f"Tokens: {usage.prompt_tokens} in · {usage.completion_tokens} out"
         )

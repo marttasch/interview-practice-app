@@ -1,4 +1,8 @@
-"""Log every analysis run to a JSONL file (EDD step 3: logged runs -> dataset)."""
+"""Log every analysis run to a JSONL file (EDD step 3: logged runs -> dataset).
+
+JSONL = one JSON object per line, so a new run is simply appended.
+Pretty view in the terminal: jq . evals/datasets/raw_runs.jsonl
+"""
 
 import json
 import uuid
@@ -17,6 +21,7 @@ def record_run(
     jd_text: str,
     analysis: JobAnalysis | None,
     *,
+    provider: str,
     model: str,
     prompt_version: str,
     temperature: float,
@@ -34,6 +39,7 @@ def record_run(
         "run_id": run_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "status": "error" if error else "success",
+        "provider": provider,
         "model": model,
         "prompt_version": prompt_version,
         "temperature": temperature,
@@ -46,3 +52,11 @@ def record_run(
     with output_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
     return run_id
+
+
+def load_runs(path: Path = DEFAULT_RUNS_PATH) -> list[dict]:
+    """Read all logged runs (empty list if there is no log yet)."""
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]

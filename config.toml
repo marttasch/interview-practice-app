@@ -1,0 +1,52 @@
+# ⚙️ App settings: providers, models and defaults. No secrets here (those go in .env)!
+
+[defaults]
+provider = "openrouter"     # key of a [providers.*] table below
+temperature = 0.2
+
+# 🔌 Every provider speaks the OpenAI-compatible API: only base_url + key differ.
+# default_model must be one of the listed models. In the UI you can also type any other model ID.
+
+[providers.openrouter]
+label = "☁️ OpenRouter (cloud)"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+timeout = 120
+default_model = "openai/gpt-6-luna"
+models = [
+    # Brief's main picks
+    "openai/gpt-6-luna",
+    "anthropic/claude-sonnet-5.5",
+    "openai/gpt-6.1-sol",
+    # 🐧 Open-weight
+    "google/gemma-4-31b-it",
+    "deepseek/deepseek-v4.1-flash",
+    "mistralai/mistral-large-4-0",
+    # 💰 Cheap: same price as GPT-6 Luna or less ($0.10 in / $0.50 out per 1M tokens)
+    # All support structured outputs. Prices checked 2026-12-08 (in / out, $ per 1M tokens).
+    "anthropic/claude-haiku-5.5",                 # 0.10 / 0.50
+    "openai/gpt-5-nano",                          # 0.05 / 0.40
+    "google/gemini-2.5-flash-lite",               # 0.10 / 0.40
+    "openai/gpt-oss-120b",                        # 0.09 / 0.36  🐧
+    "qwen/qwen4-35b-a3b",                         # 0.06 / 0.36  🐧
+    "meta-llama/llama-4-scout",                   # 0.10 / 0.30  🐧
+    "mistralai/mistral-small-3.2-24b-instruct",   # 0.075 / 0.20 🐧
+    "google/gemma-4-26b-a4b-it",                  # 0.045 / 0.16 🐧
+    "nvidia/nemotron-3.5-lightning",              # 0.06 / 0.16
+    "openai/gpt-oss-20b",                         # 0.03 / 0.13  🐧
+    "z-ai/glm-5.3-flash",                         # 0.04 / 0.08  🐧 (check where it's hosted)
+    # 💸 More expensive than Luna (kept as a judge option)
+    "openai/gpt-5.4-mini",                        # 0.75 / 4.50
+]
+
+[providers.lmstudio]
+label = "🏠 LM Studio (local)"
+base_url = "http://10.147.20.26:1234/v1"   # override with LMSTUDIO_BASE_URL in .env
+api_key_env = "LM_API_TOKEN"
+timeout = 600   # local models are slower
+default_model = "qwen3.6-35b-a3b"
+models = [
+    "qwen3.6-35b-a3b",
+    "qwen3.5-9b",
+    "google/gemma-4-e2b",
+]

@@ -46,7 +46,7 @@ FREQUENCY_ORDER = list(FREQUENCY_LABEL)  # daily -> weekly -> monthly
 
 
 def page_css() -> str:
-    """Small CSS tweaks Streamlit has no option for (tabs, bigger role chips)."""
+    """Small CSS tweaks Streamlit has no option for (tabs, bigger role chips, JD card)."""
     mode = st.context.theme.type or "dark"  # "light" / "dark", follows the user's choice
     accent = st.get_option(f"theme.{mode}.primaryColor")
     return f"""<style>
@@ -74,13 +74,23 @@ def page_css() -> str:
             font-size: 1.15rem !important;
             padding: 0.3rem 0.8rem !important;
         }}
+        /* 📝 Job description card: accent border + a very faint accent tint (hex + "0a" = ~4% alpha),
+           so the one place the user has to act stands out from the result cards */
+        .st-key-jd_box {{
+            border: 2px solid {accent} !important;
+            background: {accent}0a;
+        }}
+        /* 🔍 Analyse button: the main action, so a bit bigger + bold */
+        .st-key-analyse_btn button {{ padding: 0.6rem 1.6rem; }}
+        .st-key-analyse_btn button p {{ font-size: 1.15rem; font-weight: 700; }}
+        /* icon grows with the text (Streamlit gives it its own fixed size) */
+        .st-key-analyse_btn [data-testid="stIconMaterial"] {{ font-size: 1.4rem; font-weight: 700; }}
     </style>"""
 
 
 def render_analysis(analysis: JobAnalysis) -> None:
     """Show a JobAnalysis as a readable page instead of raw JSON."""
     role = analysis.role
-    st.html(page_css())
 
     # 🏷️ Role overview: title + tags, readable summary, then the key numbers
     with st.container(border=True):
@@ -195,6 +205,7 @@ def render_analysis(analysis: JobAnalysis) -> None:
 
 
 st.set_page_config(page_title="Interview Preparation", page_icon="🎯", layout="wide")
+st.html(page_css())  # once for the whole page: the JD card needs it before any result exists
 st.title("🎯 Interview Preparation")
 # Same icons as the result tabs, so the intro maps 1:1 to what the user sees later
 st.markdown(
@@ -280,11 +291,18 @@ if DEVELOPER_MODE:
             st.button("Load run", icon=":material/history:", on_click=load_run, args=(run,),
                       disabled=run is None, width="stretch")
 
-jd = st.text_area("Job description", key="jd", height=250, placeholder="Paste the job posting here…")
+# 📝 Input card: heading + text area + button in one highlighted box (key -> CSS class .st-key-jd_box)
+with st.container(border=True, key="jd_box"):
+    st.subheader(":material/description: Job description", anchor=False)
+    # label hidden: the subheader above already says what goes here (label stays for screen readers)
+    jd = st.text_area("Job description", key="jd", height=250, label_visibility="collapsed",
+                      placeholder="Paste the full job posting here: role, requirements, responsibilities…")
+    # session_state keeps the result across reruns (e.g. when you touch the sidebar),
+    # so you don't pay for a new API call every time.
+    analyse = st.button("Analyse", type="primary", icon=":material/search:", disabled=not jd.strip(),
+                        key="analyse_btn")  # key -> CSS class .st-key-analyse_btn
 
-# session_state keeps the result across reruns (e.g. when you touch the sidebar),
-# so you don't pay for a new API call every time.
-if st.button("Analyse", type="primary", icon=":material/search:", disabled=not jd.strip()):
+if analyse:
     with st.spinner("Analysing…"):
         log = {"provider": provider, "model": model,
                "prompt_version": prompt_name, "temperature": temperature}

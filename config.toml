@@ -1,5 +1,10 @@
 # ⚙️ App settings: providers, models and defaults. No secrets here (those go in .env)!
 
+[app]
+# 🛠️ true = sidebar with provider/model/prompt/temperature + run history from the JSONL log.
+# false = clean user UI that always uses the defaults below.
+developer_mode = true
+
 [defaults]
 provider = "openrouter"     # key of a [providers.*] table below
 temperature = 0.2

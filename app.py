@@ -1,11 +1,16 @@
 """Streamlit UI only. All logic lives in backend/ (so evals can import it)."""
 
-import streamlit as st
+from datetime import datetime
 
-from backend.analyser import DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, PROVIDERS, AnalysisError, analyse_jd
+import streamlit as st
+from openai.types import CompletionUsage
+
+from backend.analyser import (
+    DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, DEVELOPER_MODE, PROVIDERS, AnalysisError, analyse_jd,
+)
 from backend.models import JobAnalysis
 from backend.prompts import SYSTEM_PROMPTS
-from backend.run_logger import record_run
+from backend.run_logger import load_runs, record_run
 
 
 # =======
@@ -78,22 +83,80 @@ st.set_page_config(page_title="Interview prep · JD analyser", page_icon="🎯",
 st.title("Interview prep")
 st.caption("Paste a job description to see the role, the skills it asks for and what to prepare.")
 
-with st.sidebar:
-    st.header("Developer settings")
-    provider = st.radio(
-        "Provider", list(PROVIDERS), index=list(PROVIDERS).index(DEFAULT_PROVIDER),
-        format_func=lambda p: PROVIDERS[p]["label"],
-        help="LM Studio runs on your own hardware: free, and the JD never leaves your network.",
-    )
-    models = PROVIDERS[provider]["models"]
-    model = st.selectbox(
-        "Model", models, index=models.index(PROVIDERS[provider]["default_model"]),
-        accept_new_options=True, help="Edit the list in config.toml, or type any model ID.",
-    )
-    prompt_name = st.selectbox("System prompt", list(SYSTEM_PROMPTS))
-    temperature = st.slider("Temperature", 0.0, 1.0, DEFAULT_TEMPERATURE, step=0.1)
 
-jd = st.text_area("Job description", height=250, placeholder="Paste the job posting here…")
+# =======
+# 📜 Run history (developer mode): replay a logged run instead of reading the JSONL
+# =======
+
+def run_time(run: dict) -> str:
+    """Log timestamps are UTC: show them in local time."""
+    return datetime.fromisoformat(run["timestamp"]).astimezone().strftime("%d.%m. %H:%M")
+
+
+def run_label(run: dict) -> str:
+    """One line per run for the picker: when · status · model · prompt."""
+    when = run_time(run)
+    status = "✅" if run["status"] == "success" else "❌"
+    return f"{when} {status} {run['model']} · {run['prompt_version']}"
+
+
+def show_result(analysis: JobAnalysis | None, usage: CompletionUsage | None, *,
+                provider: str, model: str, prompt: str, error: str | None = None,
+                run: dict | None = None) -> None:
+    """Put a result (fresh or from the log) into session_state, so it survives reruns."""
+    st.session_state["result"] = {
+        "analysis": analysis, "usage": usage, "error": error,
+        "model": f"{provider}/{model}", "prompt": prompt, "run": run,
+    }
+
+
+def load_run(run: dict) -> None:
+    """Button callback: restore a logged run (incl. its JD in the text area)."""
+    st.session_state["jd"] = run["input"]["jd_text"]  # allowed in a callback: runs before the widget
+    show_result(
+        JobAnalysis.model_validate(run["output"]) if run["output"] else None,
+        CompletionUsage.model_validate(run["usage"]) if run.get("usage") else None,
+        provider=run["provider"], model=run["model"], prompt=run["prompt_version"],
+        error=run.get("error"), run=run,
+    )
+
+
+# =======
+# 🎛️ Settings: developer sidebar, or fixed defaults for normal users
+# =======
+
+provider, model = DEFAULT_PROVIDER, PROVIDERS[DEFAULT_PROVIDER]["default_model"]
+prompt_name, temperature = next(iter(SYSTEM_PROMPTS)), DEFAULT_TEMPERATURE
+
+if DEVELOPER_MODE:
+    with st.sidebar:
+        st.header("Developer settings")
+        provider = st.radio(
+            "Provider", list(PROVIDERS), index=list(PROVIDERS).index(DEFAULT_PROVIDER),
+            format_func=lambda p: PROVIDERS[p]["label"],
+            help="LM Studio runs on your own hardware: free, and the JD never leaves your network.",
+        )
+        models = PROVIDERS[provider]["models"]
+        model = st.selectbox(
+            "Model", models, index=models.index(PROVIDERS[provider]["default_model"]),
+            accept_new_options=True, help="Edit the list in config.toml, or type any model ID.",
+        )
+        prompt_name = st.selectbox("System prompt", list(SYSTEM_PROMPTS))
+        temperature = st.slider("Temperature", 0.0, 1.0, DEFAULT_TEMPERATURE, step=0.1)
+
+        st.divider()
+        st.header("Run history")
+        runs = load_runs()[::-1]  # newest first
+        if not runs:
+            st.caption("No logged runs yet.")
+        else:
+            only_ok = st.toggle("Only successful runs")
+            shown = [r for r in runs if r["status"] == "success"] if only_ok else runs
+            run = st.selectbox(f"Logged runs ({len(shown)})", shown, format_func=run_label)
+            st.button("Load run", icon=":material/history:", on_click=load_run, args=(run,),
+                      disabled=run is None, width="stretch")
+
+jd = st.text_area("Job description", key="jd", height=250, placeholder="Paste the job posting here…")
 
 # session_state keeps the result across reruns (e.g. when you touch the sidebar),
 # so you don't pay for a new API call every time.
@@ -101,26 +164,28 @@ if st.button("Analyse", type="primary", icon=":material/search:", disabled=not j
     with st.spinner("Analysing…"):
         log = {"provider": provider, "model": model,
                "prompt_version": prompt_name, "temperature": temperature}
+        meta = {"provider": provider, "model": model, "prompt": prompt_name}
         try:
             analysis, usage = analyse_jd(
                 jd, SYSTEM_PROMPTS[prompt_name],
                 model=model, temperature=temperature, provider=provider,
             )
             record_run(jd, analysis, usage=usage, **log)  # 📝 feeds the eval dataset
-            st.session_state["analysis"] = analysis
-            st.session_state["usage"] = usage
-            st.session_state["analysis_prompt"] = prompt_name
-            st.session_state["analysis_model"] = f"{provider}/{model}"
+            show_result(analysis, usage, **meta)
         except AnalysisError as e:  # show API / parsing problems on the page
             record_run(jd, None, error=str(e), **log)
-            st.error(str(e), title="Analysis failed")
+            show_result(None, None, error=str(e), **meta)
 
-if "analysis" in st.session_state:
-    usage = st.session_state.get("usage")
-    if usage:
-        st.caption(
-            f"Model: {st.session_state['analysis_model']} · "
-            f"Prompt: {st.session_state['analysis_prompt']} · "
-            f"Tokens: {usage.prompt_tokens} in · {usage.completion_tokens} out"
-        )
-    render_analysis(st.session_state["analysis"])
+if result := st.session_state.get("result"):
+    if run := result["run"]:
+        st.info(f"Viewing logged run `{run['run_id'][:8]}` from {run_time(run)} · "
+                f"temperature {run['temperature']}", icon=":material/history:")
+    if DEVELOPER_MODE:  # model / prompt / tokens are dev info, not for normal users
+        parts = [f"Model: {result['model']}", f"Prompt: {result['prompt']}"]
+        if usage := result["usage"]:
+            parts.append(f"Tokens: {usage.prompt_tokens} in · {usage.completion_tokens} out")
+        st.caption(" · ".join(parts))
+    if result["error"]:
+        st.error(result["error"], title="Analysis failed")
+    if result["analysis"]:
+        render_analysis(result["analysis"])

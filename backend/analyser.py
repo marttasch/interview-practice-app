@@ -25,6 +25,7 @@ if url := os.environ.get("LMSTUDIO_BASE_URL"):  # .env override for a moved serv
 DEFAULT_PROVIDER: str = CONFIG["defaults"]["provider"]
 DEFAULT_TEMPERATURE: float = CONFIG["defaults"]["temperature"]
 DEFAULT_MODEL: str = PROVIDERS[DEFAULT_PROVIDER]["default_model"]
+DEVELOPER_MODE: bool = CONFIG.get("app", {}).get("developer_mode", False)
 
 
 class AnalysisError(Exception):

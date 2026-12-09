@@ -17,7 +17,11 @@ from backend.run_logger import load_runs, record_run
 # 🎈 UI (Stage 1: understand the role)
 # =======
 
-PRIORITY_LABEL = {"must-have": ":red-badge[Must-have]", "nice-to-have": ":orange-badge[Nice-to-have]"}
+# Priority uses yellow/gray on purpose: red/orange already mean "hard/medium" on the Topics tab
+PRIORITY_LABEL = {
+    "must-have": ":yellow-badge[:material/star: Must-have]",
+    "nice-to-have": ":gray-badge[:material/add_circle: Nice-to-have]",
+}
 CATEGORY_LABEL = {
     "technical": ":blue-badge[:material/code: Technical]",
     "tool": ":violet-badge[:material/build: Tool]",
@@ -41,18 +45,71 @@ FREQUENCY_LABEL = {
 FREQUENCY_ORDER = list(FREQUENCY_LABEL)  # daily -> weekly -> monthly
 
 
+def page_css() -> str:
+    """Small CSS tweaks Streamlit has no option for (tabs, bigger role chips)."""
+    mode = st.context.theme.type or "dark"  # "light" / "dark", follows the user's choice
+    accent = st.get_option(f"theme.{mode}.primaryColor")
+    return f"""<style>
+        /* 🗂️ Tabs: bordered, bigger "real tabs"; the active one in the accent color */
+        .stTabs [role="tablist"] {{ gap: 0.5rem; }}
+        .stTabs [data-testid="stTab"] {{
+            padding: 0.6rem 1.2rem;
+            border: 1px solid rgba(128, 128, 128, 0.35);
+            border-bottom: none;
+            border-radius: 0.75rem 0.75rem 0 0;
+        }}
+        .stTabs [data-testid="stTab"] p {{ font-size: 1.1rem; font-weight: 600; }}
+        /* 🟧 Active tab + selected filter pills: SOLID accent + white text, exactly
+           like the primary "Analyse" button (Streamlit's default is a dim, see-through
+           tint that looks muddy brown on a dark background) */
+        .stTabs [data-testid="stTab"][aria-selected="true"],
+        [data-testid="stBaseButton-pillsActive"] {{
+            background: {accent};
+            border-color: {accent};
+        }}
+        .stTabs [data-testid="stTab"][aria-selected="true"] *,
+        [data-testid="stBaseButton-pillsActive"] * {{ color: #fff; }}
+        /* 🏷️ Seniority / company chips: Streamlit sets a small inline size, so !important */
+        .st-key-role_tags .stMarkdownBadge {{
+            font-size: 1.15rem !important;
+            padding: 0.3rem 0.8rem !important;
+        }}
+    </style>"""
+
+
 def render_analysis(analysis: JobAnalysis) -> None:
     """Show a JobAnalysis as a readable page instead of raw JSON."""
     role = analysis.role
+    st.html(page_css())
 
-    # 🏷️ Role overview
+    # 🏷️ Role overview: title + tags, readable summary, then the key numbers
     with st.container(border=True):
-        st.subheader(role.title)
-        with st.container(horizontal=True):
-            st.metric("Seniority", (role.seniority or "not mentioned").title(), border=True)
-            st.metric("Company", role.company or "Not mentioned", border=True)
-            st.metric("Skills found", len(analysis.skills), border=True)
-        st.write(role.summary)
+        st.header(role.title, anchor=False)
+        # Each chip gets a small, light label above it ("Seniority" / "Company")
+        tags = [("Seniority", f":blue-badge[:material/military_tech: {role.seniority.title()}]")
+                if role.seniority else None,
+                ("Company", f":gray-badge[:material/apartment: {role.company}]")
+                if role.company else None]
+        if tags := [t for t in tags if t]:
+            # key -> CSS class for the bigger chips
+            with st.container(horizontal=True, gap="large", key="role_tags"):
+                for label, chip in tags:
+                    with st.container(gap=None, width="content"):
+                        st.caption(label)
+                        st.markdown(chip)
+        st.markdown(role.summary)
+        # 📊 3 equal columns + one delta line each, so the cards share width AND height
+        hard = sum(t.difficulty == "hard" for t in analysis.topics)
+        daily = sum(t.frequency == "daily" for t in analysis.tasks)
+        must_haves = sum(s.priority == "must-have" for s in analysis.skills)
+        stats = [
+            (":material/psychology: Skills", len(analysis.skills), f"{must_haves} must-have"),
+            (":material/school: Topics to prepare", len(analysis.topics), f"{hard} hard"),
+            (":material/checklist: Tasks", len(analysis.tasks), f"{daily} daily"),
+        ]
+        for col, (label, value, delta) in zip(st.columns(3), stats):
+            col.metric(label, value, delta=delta, delta_color="off", delta_arrow="off",
+                       border=True, height="stretch")
 
     tab_skills, tab_topics, tab_tasks, tab_json = st.tabs(
         [":material/psychology: Skills", ":material/school: Topics",
@@ -70,6 +127,7 @@ def render_analysis(analysis: JobAnalysis) -> None:
         st.markdown(f"**{len(skills)} skills asked for** {counts}")
         # 🔎 Filter: only offer categories that actually appear in this JD
         present = [c for c in CATEGORY_ORDER if any(s.category == c for s in skills)]
+        st.caption(":material/filter_list: Show skills by category (click to hide or show)")
         picked = st.pills(
             "Filter by category", present, selection_mode="multi", default=present,
             format_func=lambda c: CATEGORY_PILL[c], label_visibility="collapsed",
@@ -83,7 +141,8 @@ def render_analysis(analysis: JobAnalysis) -> None:
                     st.markdown(f"**{skill.name}**", width="stretch")
                     st.markdown(f"{PRIORITY_LABEL[skill.priority]} {CATEGORY_LABEL[skill.category]}",
                                 width="content")
-                st.caption(f":material/format_quote: *{skill.evidence}*")
+                # normal text size (st.caption was too small to read)
+                st.markdown(f":gray[:material/format_quote: *{skill.evidence}*]")
 
     # 📚 Topics: responsive card grid, hardest first
     with tab_topics:
@@ -124,18 +183,29 @@ def render_analysis(analysis: JobAnalysis) -> None:
         if not tasks:
             st.caption("No tasks found in the job description.")
         for task in tasks:
-            with st.container(border=True, horizontal=True, vertical_alignment="center"):
-                st.markdown(f":material/task_alt: {task.task}", width="stretch")
-                st.markdown(FREQUENCY_LABEL[task.frequency], width="content")
+            # Tag always UNDER the text (bottom left): a side-by-side row wrapped
+            # on long tasks, so the tag jumped between right and bottom.
+            with st.container(border=True, gap="small"):
+                st.markdown(f":material/task_alt: {task.task}")
+                st.markdown(FREQUENCY_LABEL[task.frequency])
 
     # 🧩 Raw JSON for debugging / prompt comparison
     with tab_json:
         st.json(analysis.model_dump())
 
 
-st.set_page_config(page_title="Interview prep · JD analyser", page_icon="🎯", layout="wide")
-st.title("Interview prep")
-st.caption("Paste a job description to see the role, the skills it asks for and what to prepare.")
+st.set_page_config(page_title="Interview Preparation", page_icon="🎯", layout="wide")
+st.title("🎯 Interview Preparation")
+# Same icons as the result tabs, so the intro maps 1:1 to what the user sees later
+st.markdown(
+    "📋 Paste a job description and an AI model turns it into your **interview prep plan**, "
+    "starting with a short role summary.  \n"
+    ":material/psychology: **Skills:** technical, tool and soft skills the ad asks for "
+    "(must-have or nice-to-have, each backed by a quote)  \n"
+    ":material/checklist: **Tasks:** the duties of the job and how often you'd do them  \n"
+    ":material/school: **Topics:** derived from skills and tasks, what an interviewer will likely probe, "
+    "ranked by difficulty, with example questions to practise"
+)
 
 
 # =======

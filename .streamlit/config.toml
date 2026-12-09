@@ -1,0 +1,24 @@
+# 🎨 Streamlit theme (read by Streamlit itself).
+# The app settings (providers, models, dev mode) live in ../config.toml.
+
+# Shared by light + dark
+[theme]
+baseFontSize = 18    # default 16px: everything scales up (text, captions, badges)
+baseRadius = "large" # softer, rounder cards
+
+# 🌗 Defining BOTH a light and a dark section keeps dark mode alive:
+# the app follows the OS setting, and users can switch in ⋮ → Settings.
+# (With only [theme], Streamlit builds one light "Custom Theme" and dark mode is gone.)
+# 🎨 primaryColor = accent for buttons, selected filter pills, tabs, sliders.
+# Warm amber instead of Streamlit's default red (red looked like an error).
+# Buttons keep white text, so the amber can't be too light: light mode uses a
+# deeper amber (better contrast on white), dark mode a brighter one that glows.
+# 🩶 grayColor = Streamlit's "gray" palette (gray badges like Nice-to-have / Monthly, :gray[] text).
+# A cool blue-tinted slate instead of the flat default gray: a bit more color and life.
+[theme.light]
+primaryColor = "#b45309"   # amber-700
+grayColor = "#5f7896"     # default #6b7280, still readable on white (contrast ≈ 4.5:1)
+
+[theme.dark]
+primaryColor = "#d97706"   # amber-600
+grayColor = "#aebdd3"     # default #a9a5a0 (warm gray), now a brighter cool slate

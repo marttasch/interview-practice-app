@@ -86,18 +86,8 @@ required JSON structure.
 The user message contains only the job description.
 """
 
-# Martin's own v2 draft (kept, not overwritten)
-SYSTEM_PROMPT_V2_DRAFT = """
-You are a helpful Job Interview Preparation Assistant.
-Your Task is to analyze a given Job Description and output the required Fields as structured output.
-
-You shall first read the Job Description and note the key takeaways.
-Then map the scales for priority and difficulty.
-"""
-
 # Registry: name shown in the UI -> prompt text. Add v3, v4, ... here later.
 SYSTEM_PROMPTS = {
     "v1 · zero-shot": SYSTEM_PROMPT_V1,
     "v2 · zero-shot (structured)": SYSTEM_PROMPT_V2,
-    "v2 draft · Martin": SYSTEM_PROMPT_V2_DRAFT,
 }

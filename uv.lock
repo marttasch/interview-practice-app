@@ -931,7 +931,7 @@ wheels = [
 [[package]]
 name = "sprint1-interviewpracticeapp"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "openai" },
     { name = "python-dotenv" },

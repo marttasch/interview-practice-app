@@ -13,12 +13,8 @@ dependencies = [
     "streamlit>=1.68.0",
 ]
 
-[project.scripts]
-sprint1-interviewpracticeapp = "sprint1_interviewpracticeapp:main"
-
-[build-system]
-requires = ["uv_build>=0.12.15,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false   # an app, not an installable package (no src/ layout)
 
 [dependency-groups]
 dev = [

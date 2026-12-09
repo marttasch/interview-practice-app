@@ -23,7 +23,12 @@ CATEGORY_LABEL = {
     "tool": ":violet-badge[:material/build: Tool]",
     "soft": ":green-badge[:material/forum: Soft skill]",
 }
-DIFFICULTY_LABEL = {"easy": "🟢 Easy", "medium": "🟠 Medium", "hard": "🔴 Hard"}
+DIFFICULTY_LABEL = {
+    "hard": ":red-badge[:material/local_fire_department: Hard]",
+    "medium": ":orange-badge[:material/trending_up: Medium]",
+    "easy": ":green-badge[:material/check_circle: Easy]",
+}
+DIFFICULTY_ORDER = list(DIFFICULTY_LABEL)  # hard -> medium -> easy
 
 
 def render_analysis(analysis: JobAnalysis) -> None:
@@ -58,13 +63,33 @@ def render_analysis(analysis: JobAnalysis) -> None:
                         st.markdown(f"**{skill.name}** {CATEGORY_LABEL[skill.category]}")
                         st.caption(f"“{skill.evidence}”")
 
-    # 📚 Topics: one expander per topic with example questions
+    # 📚 Topics: responsive card grid, hardest first
     with tab_topics:
-        for topic in analysis.topics:
-            with st.expander(f"{topic.name} · {DIFFICULTY_LABEL[topic.difficulty]}"):
-                st.markdown(f"**Why:** {topic.why}")
-                st.markdown("**Example questions:**")
-                st.markdown("\n".join(f"- {q}" for q in topic.example_questions))
+        topics = sorted(analysis.topics, key=lambda t: DIFFICULTY_ORDER.index(t.difficulty))
+        counts = " · ".join(
+            f"{DIFFICULTY_LABEL[d]} {n}" for d in DIFFICULTY_ORDER
+            if (n := sum(t.difficulty == d for t in topics))
+        )
+        st.markdown(f"**{len(topics)} topics to prepare** {counts}")
+        # 📐 Responsive grid via CSS: a card is at least 460px wide, so the grid
+        # drops to 1 column when there's no room for 2 (e.g. half-screen window).
+        # (st.columns only stacks below 640px and would break the hard->easy order.)
+        st.html("""<style>
+            .st-key-topic_grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+            }
+        </style>""")
+        with st.container(key="topic_grid"):
+            for topic in topics:
+                with st.container(border=True):
+                    st.markdown(f"#### {topic.name}")
+                    st.markdown(DIFFICULTY_LABEL[topic.difficulty])
+                    st.markdown(f":material/lightbulb: **Why it matters:** {topic.why}")
+                    # 💬 separate inner box, so the questions stand out from the explanation
+                    with st.container(border=True):
+                        st.markdown(":blue[:material/record_voice_over: **Possible interview questions**]")
+                        st.markdown("\n".join(f"{n}. {q}" for n, q in enumerate(topic.example_questions, 1)))
 
     # 📋 Tasks: simple table
     with tab_tasks:

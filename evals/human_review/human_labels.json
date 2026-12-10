@@ -1,0 +1,182 @@
+{
+  "v1 · gemma-4-e2b | design-duolingo-01 | S1": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "some missing",
+    "rubric_note": "hand-labeled need redefinment",
+    "updated_at": "2026-12-10T14:46:07+01:00"
+  },
+  "v1 · gemma-4-e2b | design-duolingo-01 | S2": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
+    "rubric_note": "refine Prompt, to only pick one qoute",
+    "updated_at": "2026-12-10T15:12:55+01:00"
+  },
+  "v1 · gemma-4-e2b | design-duolingo-01 | S3": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all labels correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:14:23+01:00"
+  },
+  "v1 · gemma-4-e2b | design-duolingo-01 | S4": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "each category is correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:27:08+01:00"
+  },
+  "v1 · gemma-4-e2b | design-duolingo-01 | S5": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:38:51+01:00"
+  },
+  "v1 · gemma-4-e2b | tech-gitlab-01 | S1": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "Wording is to generic",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T13:50:03+01:00"
+  },
+  "v1 · gemma-4-e2b | tech-gitlab-01 | S2": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all support skills",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T15:32:28+01:00"
+  },
+  "v1 · gemma-4-e2b | tech-gitlab-01 | S3": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "All Skills are must haves",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:10:56+01:00"
+  },
+  "v1 · gemma-4-e2b | tech-gitlab-01 | S4": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S4",
+    "result": "Fail",
+    "reason": "Vue.js and React are Tools",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:24:00+01:00"
+  },
+  "v1 · gemma-4-e2b | tech-gitlab-01 | S5": {
+    "run": "v1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S5",
+    "result": "Fail",
+    "reason": "Preferred Skills is not a topic",
+    "rubric_note": "bad wording",
+    "updated_at": "2026-12-10T15:03:58+01:00"
+  },
+  "v2 · gemma-4-e2b | design-duolingo-01 | S1": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "some missing",
+    "rubric_note": "hand-labeled need redefinment",
+    "updated_at": "2026-12-10T14:46:40+01:00"
+  },
+  "v2 · gemma-4-e2b | design-duolingo-01 | S2": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support the skills",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:09:58+01:00"
+  },
+  "v2 · gemma-4-e2b | design-duolingo-01 | S3": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all labels correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:16:20+01:00"
+  },
+  "v2 · gemma-4-e2b | design-duolingo-01 | S4": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "all correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:27:29+01:00"
+  },
+  "v2 · gemma-4-e2b | design-duolingo-01 | S5": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:39:55+01:00"
+  },
+  "v2 · gemma-4-e2b | tech-gitlab-01 | S1": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "missing 'communication'",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T13:51:19+01:00"
+  },
+  "v2 · gemma-4-e2b | tech-gitlab-01 | S2": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S2",
+    "result": "Fail",
+    "reason": "Code Review & Engineering Practices  qoute does not support engineering practices",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T15:13:07+01:00"
+  },
+  "v2 · gemma-4-e2b | tech-gitlab-01 | S3": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S3",
+    "result": "Fail",
+    "reason": "Vue/React is must-have (Vue is preferred over React)",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T15:02:26+01:00"
+  },
+  "v2 · gemma-4-e2b | tech-gitlab-01 | S4": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S4",
+    "result": "Fail",
+    "reason": "Third-party is technical. Vue.js and React is tool. Soft-skills also wrong",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T14:26:26+01:00"
+  },
+  "v2 · gemma-4-e2b | tech-gitlab-01 | S5": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S5",
+    "result": "Fail",
+    "reason": "Code Review & Engineering Practices",
+    "rubric_note": "",
+    "updated_at": "2026-12-10T15:05:37+01:00"
+  }
+}

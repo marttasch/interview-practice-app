@@ -32,51 +32,73 @@ First full loop with 2 cases before scaling up to 8.
 - prioritize from position in JD (mentioned first -> more important)
 
 ## Results (code checks)
-First run:
+After making D2, D4 and D6 stricter:
 
-| prompt | D1 | D2 | D3 | D4 | D5 | D6 |
-|---|---|---|---|---|---|---|
-| v1 zero-shot | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 |
-| v2 zero-shot (structured) | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 |
-
-After making D2, D4 and D6 stricter (same outputs, only the checks changed):
-
-| prompt | D1 | D2 | D3 | D4 | D5 | D6 |
+| prompt | D1 schema | D2 verbatim | D3 company | D4 title | D5 seniority | D6 not empty |
 |---|---|---|---|---|---|---|
 | v1 zero-shot | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 |
 | v2 zero-shot (structured) | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 |
 
-All green doesn't mean all good. Before the changes D4 and D6 were passing things they shouldn't.
+Before that, D4 and D6 passed things they shouldn't. All green doesn't mean all good.
 
 ## Findings
-- **D5 Duolingo (input)**: label was senior/lead but "Senior" wasn't anywhere in the JD text
-    --> added the job title to jd_text, passes now
-- **D2 Duolingo, v1 (prompt)**: 6/6 quotes not found. Every evidence is 2-3 real quotes joined with ";".
-    Schema only allows one string (`evidence: str`) and v1 says nothing about quotes, so Gemma squeezes them together.
-    --> I only want one quote anyway. Next prompt version gets "exactly one verbatim quote, never joined". v1 stays as baseline.
-- **D2 GitLab, v1 (output)**: 2/5 not verbatim. "and" became "with", and "Vue.js. (preferred) or React." became "Vue.js or React (preferred)".
-    --> not a hallucination, but also not a quote. Not acceptable, check stays strict.
-- **D2 tolerance (check)**: spec allowed 1 miss per run. If every skill needs a real quote that makes no sense
-    --> 0 misses. If a real quote fails because of formatting, fix normalise(), not the threshold.
-- **v2 vs v1 on D2**: v2 asks for "a short VERBATIM quote from the JD", v1 doesn't mention evidence at all. That's why v2 passes.
-    Only 2 cases though, so it's a hint, not proof.
-- **D4 too loose (check)**: substring match in both directions, so "Designer" passes for "Senior Product Designer"
-    --> exact match
-- **D6 too loose (check)**: only checks skills, topics and questions, not tasks. tasks=[] passes
-    --> needs at least 1 task
-- **D4 Duolingo, v2 (prompt)**: title is "Senior Product Designer — Duolingo". Found by the new strict D4.
-    --> not acceptable, the title should only be the role. Fix in the prompt, not in the label.
+- D2 verbatim, v1: quotes joined with ";" (Duolingo) or reworded (GitLab)
+    --> next prompt: exactly one verbatim quote
+- D2 verbatim: 1 miss per run allowed makes no sense --> 0 misses
+- v2 passes D2 because it asks for a verbatim quote, v1 doesn't (only 2 cases)
+- D4 title: substring match too loose ("Designer" passes) --> exact match
+- D4 title, v2 Duolingo: "Senior Product Designer — Duolingo"
+    --> title = role only, fix in the prompt
+- D5 seniority, Duolingo: "Senior" wasn't in the JD text --> added the job title to jd_text
+- D6 not empty: tasks=[] passed --> at least 1 task
 
 ## Changes
-- D2: 0 misses per run (was max 1)
-- D4: exact match after clean_title (was substring). Label can be a list of accepted titles, like seniority.
-- D6: added at least 1 task
-- updated in EVAL_SPEC.md (section 4 and 10) and evals/unit_tests/test_analyser.py
+- D2: 0 misses, D4: exact match (label can be a list), D6: at least 1 task
+- updated in EVAL_SPEC.md and test_analyser.py
 - Duolingo jd_text: added the job title
 
 ## Next
 - step 11: judge for S1-S5
-- next prompt version (phase F):
-    - exactly one verbatim quote per skill, never joined
-    - title = only the role, no company
-- then rerun everything and compare against v1/v2
+- prompt v3: one verbatim quote per skill, title = role only
+
+# Iteration 1, part 2: judge + calibration (2026-12-10)
+
+## Setup
+- Judge: claude-haiku-5.5, judge prompt j1, ~$0.005 for all 4 outputs
+- My labels: 20 rows, done blind in the review app (human_labels.json)
+
+## Results
+Agreement judge vs. me:
+
+| | S1 coverage | S2 evidence | S3 priority | S4 category | S5 placement | total |
+|---|---|---|---|---|---|---|
+| first build | 100 % | 50 % | 50 % | 100 % | 50 % | 70 % |
+| after re-checking my labels | 100 % | 100 % | 50 % | 100 % | 100 % | 90 % |
+| judge j2, majority of 3 | 100 % | 100 % | 100 % | 75 % | 75 % | 90 % |
+
+--> judge good enough for the prompt comparison, S4/S5 borderline accepted
+
+## Findings
+- S1 coverage: 0/4, both prompts miss must-haves
+- 3 of 6 disagreements: the judge was right and I missed it --> check my own labels first
+- S3 priority: judge reads "Vue.js (preferred) or React" as nice-to-have, I read it as must-have
+    --> real judge error, fixed in j2
+- S4 category: the judge prompt example "Vue.js or React are tools" comes from the GitLab JD (leakage)
+- my reasons are too generic ("all correct", "some missing")
+- judge noise: same output, same prompt, temp 0, and ~5-10 % of the verdicts still flip. The flips are the borderline rows.
+    --> one judge run isn't enough, majority of 3 now
+- S4 category v1 GitLab + S5 placement v2 GitLab still disagree. Both are borderline, OK for now.
+- only 2 cases = 4 rows per criterion, one disagreement = -25 %
+
+## Rubric notes
+- S1 coverage: Duolingo must-have labels need a rework
+- S5 placement GitLab: bad wording
+
+## Changes
+- judge j1 --> j2: S3 rule for "preferred" / "ideally" (also in EVAL_SPEC and CRITERIA)
+- judge: majority of 3 votes per output, small pause + retry against rate limits (~$0.015 per run)
+
+## Next
+- phase F: Duolingo labels, prompt v3 (all must-haves, one quote, title = role only), neutral S4 example
+- criteria in one place (single source of truth)
+- then scale up to 8 cases

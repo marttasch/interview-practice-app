@@ -18,5 +18,6 @@ package = false   # an app, not an installable package (no src/ layout)
 
 [dependency-groups]
 dev = [
+    "odfpy>=1.4.1",
     "pytest>=9.2.0",
 ]

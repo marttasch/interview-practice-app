@@ -18,3 +18,7 @@ PLAN.md
 # Streamlit agent skills (environment-specific symlinks)
 .agents/skills/developing-with-streamlit
 .claude/skills/developing-with-streamlit
+
+# LibreOffice lock files + calibration backups
+.~lock.*#
+*.ods.bak

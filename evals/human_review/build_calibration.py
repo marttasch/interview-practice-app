@@ -1,17 +1,19 @@
 """🧑‍⚖️ Calibration sheet: your S1-S5 labels vs. the LLM judge (EVAL_SPEC section 7).
 
 Builds a spreadsheet (.ods, opens in LibreOffice) from the saved outputs in
-evals/results/*.jsonl and the judge verdicts in evals/results/judge/*.jsonl.
+evals/results/*.jsonl, your labels in evals/human_review/human_labels.json and
+the judge verdicts in evals/results/judge/*.jsonl.
 Only reads files, no LLM calls (free).
 
-Sheets: Summary (agreement per criterion, live formulas) · Review (you label
-here) · Cases (the outputs) · JDs · Rubric.
+Sheets: Summary (agreement per criterion, live formulas) · Review (your labels
+vs. the judge) · Cases (the outputs) · JDs · Rubric.
 
 Workflow:
-    1. Build it with --blind, then label every Review row: D = Pass / Fail / N/A,
-       E = a short, specific reason (Cases, JDs and Rubric help). Save as .ods.
-    2. Run the judge, then rebuild without --blind. Your labels are kept,
-       the judge columns get filled.
+    1. Label every row in the review app (blind, criterion by criterion):
+           uv run streamlit run evals/human_review/review_app.py
+       It saves Pass / Fail / N/A + a short reason to human_labels.json.
+    2. Run the judge, then build without --blind. Review D + E get your labels
+       from human_labels.json, the judge columns get filled.
     3. Summary: agreement ≥ 80 % per criterion + 0 false passes on S1/S2 → OK.
     4. "Fix judge" → read the Disagree rows, improve evals/judges/prompts.py,
        re-run the judge, rebuild. Repeat until every criterion is OK.
@@ -20,13 +22,17 @@ Usage (from the project root):
     uv run python -m evals.human_review.build_calibration --blind   # judge columns stay empty
     uv run python -m evals.human_review.build_calibration           # with judge verdicts
 
-Output: evals/human_review/calibration.ods. If it already exists, your labels
-(Review D + E) are carried over by (Run, Case, Criterion), and the old file is
-copied to calibration.ods.bak first.
+Output: evals/human_review/calibration.ods. Review D + E come from
+human_labels.json, matched by (Run, Case, Criterion). It wins over the sheet, so
+edit labels in the app, not in the sheet. Rows missing from human_labels.json
+fall back to the labels in an existing calibration.ods (the old spreadsheet
+workflow). The old file is copied to calibration.ods.bak first.
+Other labels file (e.g. for tests): set HUMAN_LABELS_PATH.
 """
 
 import argparse
 import json
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -57,6 +63,8 @@ DATASET_PATH = EVALS_DIR / "datasets" / "eval_dataset.json"
 RESULTS_DIR = EVALS_DIR / "results"
 JUDGE_DIR = RESULTS_DIR / "judge"
 OUT_PATH = Path(__file__).resolve().parent / "calibration.ods"
+# Written by review_app.py, the source of truth for Review D + E
+LABELS_PATH = Path(os.environ.get("HUMAN_LABELS_PATH") or Path(__file__).resolve().parent / "human_labels.json")
 
 
 class Criterion(NamedTuple):
@@ -93,15 +101,16 @@ GENERAL_RULES = ("One clear error = fail. S1/S2: in doubt, fail. S3–S5: border
 TARGET_AGREEMENT = 0.8   # EVAL_SPEC section 7
 
 WORKFLOW = [
-    "1. Build with --blind, then label every Review row: D = Pass / Fail / N/A, E = a short, specific reason. "
-    "Cases, JDs and Rubric help. Save as .ods.",
+    "1. Label every row in the review app (uv run streamlit run evals/human_review/review_app.py). "
+    "It saves Pass / Fail / N/A + a short reason to human_labels.json.",
     "2. Run the judge (python -m evals.judges.run_judge), then rebuild without --blind. "
-    "Your labels are carried over, the judge columns get filled.",
+    "Review D + E get your labels from human_labels.json, the judge columns get filled.",
     "3. Check the table above: agreement ≥ 80 % per criterion and 0 false passes on S1/S2 → Status OK.",
     "4. Fix judge → read the Disagree rows on Review, improve evals/judges/prompts.py, re-run the judge, rebuild. "
     "Repeat until every criterion is OK.",
     "5. Then trust the judge for the prompt comparison (EVAL_SPEC section 8).",
-    "Rebuilding is safe: labels are matched by Run + Case + Criterion, the old file is kept as calibration.ods.bak.",
+    "Rebuilding is safe: labels are matched by Run + Case + Criterion, the old file is kept as calibration.ods.bak. "
+    "Edit labels in the review app: human_labels.json wins over this sheet.",
 ]
 
 REVIEW_COLUMNS = [  # (header, width), the order is A..J
@@ -173,6 +182,17 @@ def row_values(row, width: int) -> list[str]:
         if len(values) >= width:
             break
     return values + [""] * (width - len(values))
+
+
+def read_human_labels(path: Path) -> dict[tuple[str, str, str], dict]:
+    """Labels saved by the review app: {(run, case, criterion): {"result", "reason", "rubric_note", "updated_at"}}.
+
+    No file yet = no labels. The JSON keys are only for humans, the fields inside count.
+    """
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {(rec["run"], rec["case"], rec["criterion"]): rec for rec in data.values()}
 
 
 def read_old_labels(path: Path) -> dict[tuple[str, str, str], tuple[str, str]]:
@@ -573,6 +593,13 @@ def main() -> None:
         print(f"⚖️ judge verdicts for {len(verdicts)}/{len(runs)} run(s)"
               + (f" ({', '.join(judges)})" if judges else ""))
 
+    try:
+        human_labels = read_human_labels(LABELS_PATH)
+    except Exception as e:  # broken file: stop instead of building a sheet without your labels
+        parser.error(f"Can't read {show(LABELS_PATH)} ({e}).")
+    if human_labels:
+        print(f"🏷️ {len(human_labels)} human label(s) from {show(LABELS_PATH)}")
+
     old_labels = {}
     if out.exists():
         try:
@@ -586,7 +613,10 @@ def main() -> None:
         for crit in CRITERIA:
             v = rec["verdicts"][crit.field] if rec else None
             key = (run_label(run), run["case_id"], crit.id)
-            human, reason = old_labels.get(key, ("", ""))
+            if key in human_labels:   # the review app's label wins
+                human, reason = human_labels[key]["result"], human_labels[key]["reason"]
+            else:                     # fallback: carried over from the old calibration.ods
+                human, reason = old_labels.get(key, ("", ""))
             judge = v["verdict"].capitalize() if v else ""
             agree = agreement(human, judge)
             rows.append({
@@ -599,10 +629,13 @@ def main() -> None:
         print(f"   ⚠️ {dupes} duplicate (Run, Case, Criterion) row(s): two result files share a prompt prefix + model")
 
     if out.exists():
-        carried = sum(1 for k in keys if k in old_labels)
-        print(f"♻️ carried over {carried} human label(s) from the old file")
+        carried = sum(1 for k in keys if k in old_labels and k not in human_labels)
+        print(f"♻️ carried over {carried} human label(s) from the old file"
+              + (f" (rows not in {LABELS_PATH.name})" if human_labels else ""))
         if orphans := len(old_labels.keys() - set(keys)):
             print(f"   ⚠️ {orphans} old label(s) have no matching row anymore (they stay in {backup.name})")
+    if orphans := len(human_labels.keys() - set(keys)):
+        print(f"   ⚠️ {orphans} label(s) in {LABELS_PATH.name} have no matching row (did the results change?)")
 
     info = [
         ("Judge model", "hidden (--blind)" if args.blind else

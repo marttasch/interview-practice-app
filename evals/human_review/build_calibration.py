@@ -87,7 +87,8 @@ CRITERIA = [
               "The quote covers the skill.", "≥ 90 % pass", 0),
     Criterion("S3", "s3_priority", "Priority correct", "mid",
               "Is each must-have/nice-to-have label justified by the JD wording?",
-              "All labels justified (headings, words like must / ideally / a plus).", "≥ 80 % pass", "-"),
+              "All labels justified (headings, must / required vs. a plus / not a requirement). "
+              "Preferred / ideally don't make a requirement optional.", "≥ 80 % pass", "-"),
     Criterion("S4", "s4_category", "Category correct", "mid",
               "Is each technical/tool/soft label sensible?",
               "No clear misplacement. Specific frameworks/products = tool, general skills = technical.",
@@ -575,7 +576,7 @@ def main() -> None:
     backup = out.with_name(out.name + ".bak")
 
     if out.with_name(f".~lock.{out.name}#").exists():
-        parser.error(f"{out.name} is open in LibreOffice. Save + close it first, so no labels get lost.")
+        parser.error(f"{out.name} is open in LibreOffice. Close it first, the file gets rebuilt (labels live in human_labels.json).")
 
     cases = {c["id"]: c for c in json.loads(DATASET_PATH.read_text(encoding="utf-8"))}
     runs = load_runs()

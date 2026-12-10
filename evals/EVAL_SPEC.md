@@ -105,7 +105,8 @@
 
 **S3 Priority correct** 🔥🔥
 - The judge asks: "Is each must-have/nice-to-have label justified by the JD wording?"
-- Reference: JD text (section headings like *"Requirements"* vs. *"Nice to have"*, words like "must", "ideally", "a plus")
+- Reference: JD text (section headings like *"Requirements"* vs. *"Nice to have"*, markers like "must" / "required" vs. "a plus" / "not a requirement")
+- Preference words like "preferred" or "ideally" don't make a requirement optional: "X (preferred) or Y" = X or Y is must-have, X is only the favourite (judge j2, from the iteration 1 calibration)
 - Threshold: ≥ 80 % Pass
 
 
@@ -161,6 +162,7 @@
 ## 6. Judge design
 - 🤖 **Model:** a cheap but capable model from a **different family** than the one being tested (e.g. `anthropic/claude-haiku-5.5` judges Google's Gemma). **Why:** to avoid self-preference bias. A tiny local model is too weak to judge reliably, and only calibration (section 7) proves the judge is good enough.
 - 🌡️ **Temperature 0**, structured output (Pydantic schema).
+- 🗳️ **Majority of 3:** every output is judged 3×, the majority decides per criterion. **Why:** even at temperature 0, one run flipped ~5 % of the verdicts on the same output (noise test, iteration 1).
 - ✅❌ **Binary Pass/Fail per criterion**, not a 1–10 score. **Why:** easier to calibrate, and humans agree more often.
 - 🧠 **Reasoning before the verdict** (a `reason` field comes first in the schema), so the judge thinks it through (CoT) before deciding.
 - ✅ **Pass rule:** pass = no clear error, one clear error = fail. Borderline items don't count. The judge lists the failing items (`failed_items`), so you can see *what* failed.

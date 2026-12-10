@@ -12,7 +12,7 @@ Bump JUDGE_PROMPT_VERSION every time you change the prompt, so judge results
 stay comparable (it's saved with every verdict).
 """
 
-JUDGE_PROMPT_VERSION = "j1"
+JUDGE_PROMPT_VERSION = "j2"   # j2: S3 rule for preference words ("preferred", "ideally"), from the iteration 1 calibration
 
 JUDGE_SYSTEM_PROMPT = """
 You are a judge. You grade the output of an LLM against the given criteria.
@@ -35,8 +35,15 @@ You are a judge. You grade the output of an LLM against the given criteria.
 
 ### S3 Priority correct
 - You check that each must-have/nice-to-have label is justified by the JD wording.
-- Reference: JD text (section headings like *"Requirements"* vs. *"Nice to have"*, words like "must", "ideally", "a plus")
-- Pass: All skills have the right label
+- Reference: JD text (the section heading and the wording around each item)
+- Decide per skill, in this order:
+  1. Section: items under a requirements heading ("Requirements", "What you bring", "You have") are must-have by default. Items under an optional heading ("Nice to have", "Bonus", "Preferred qualifications") are nice-to-have.
+  2. Explicit markers win over the section: "must", "required" → must-have. "a plus", "a bonus", "nice to have", "not a requirement" → nice-to-have.
+  3. Preference words don't make a requirement optional. Inline words like "preferred", "ideally" or "especially" often only pick a favourite among alternatives or narrow down a required item. The requirement itself stays must-have.
+     - "PostgreSQL (preferred) or MySQL" → a relational database is must-have. PostgreSQL is only the favourite option.
+     - "Experience with REST APIs, ideally in fintech" → REST API experience is must-have. Only the fintech context is optional.
+- Test question: "Would a candidate who has none of the options still meet the requirement?" No → must-have.
+- Pass: every skill has a justified label.
  
 ### S4 Skill Category correct
 - You check that each technical/tool/soft-skill label is sensible.

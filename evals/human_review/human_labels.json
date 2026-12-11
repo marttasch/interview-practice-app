@@ -4,9 +4,9 @@
     "case": "design-duolingo-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "some missing",
+    "reason": "\"explain your work\" and \"open for feedback\" missing",
     "rubric_note": "hand-labeled need redefinment",
-    "updated_at": "2026-12-10T14:46:07+01:00"
+    "updated_at": "2026-12-11T14:05:14+01:00"
   },
   "v1 · gemma-4-e2b | design-duolingo-01 | S2": {
     "run": "v1 · gemma-4-e2b",
@@ -49,9 +49,9 @@
     "case": "tech-gitlab-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "Wording is to generic",
+    "reason": "Wording is to generic; \"safe, incremental delivery\" missing",
     "rubric_note": "",
-    "updated_at": "2026-12-10T13:50:03+01:00"
+    "updated_at": "2026-12-11T14:03:04+01:00"
   },
   "v1 · gemma-4-e2b | tech-gitlab-01 | S2": {
     "run": "v1 · gemma-4-e2b",
@@ -94,9 +94,9 @@
     "case": "design-duolingo-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "some missing",
+    "reason": "\"open for feedback\" and \"bravery in solving hard problems\" missing",
     "rubric_note": "hand-labeled need redefinment",
-    "updated_at": "2026-12-10T14:46:40+01:00"
+    "updated_at": "2026-12-11T14:06:27+01:00"
   },
   "v2 · gemma-4-e2b | design-duolingo-01 | S2": {
     "run": "v2 · gemma-4-e2b",
@@ -139,9 +139,9 @@
     "case": "tech-gitlab-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "missing 'communication'",
+    "reason": "missing 'communication', 'Vue.js or React'; 'Code Review & Engineering Practices' is a task",
     "rubric_note": "",
-    "updated_at": "2026-12-10T13:51:19+01:00"
+    "updated_at": "2026-12-11T14:04:33+01:00"
   },
   "v2 · gemma-4-e2b | tech-gitlab-01 | S2": {
     "run": "v2 · gemma-4-e2b",

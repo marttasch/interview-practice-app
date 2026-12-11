@@ -102,3 +102,60 @@ Agreement judge vs. me:
 - phase F: Duolingo labels, prompt v3 (all must-haves, one quote, title = role only), neutral S4 example
 - criteria in one place (single source of truth)
 - then scale up to 8 cases
+
+# Iteration 2: prompt v2.1 + judge j3 (2026-12-11)
+Phase F, first round. Fix v2 before the other prompts are built on top of it.
+
+## Setup
+- Model: google/gemma-4-e2b (LM Studio), temp 0.2, same 2 cases
+- Prompts: v1 + v2 unchanged (old outputs kept), new v2.1 = v2 + fixes, zero-shot control for v3-v5
+- Judge: j3, claude-haiku-5.5 pinned to google-vertex/global, majority of 3 (~$0.008 per prompt)
+- Runner: short ids (`--prompts v2.1`), never overwrites existing results without `--force`
+
+## Observations
+- first title fix ("leave out team, product area") removed "Subscription Lifecycle" from the GitLab title
+- Gemma "fixed" a typo in the JD ("Vue.js." --> "Vue.js") and failed D2 because of it
+- v2.1 followed my own prompt rule "preferred = nice-to-have" for "Vue.js (preferred) or React"
+- one GitLab must-have label ("Engineering practices for safety and monitoring") is from "What you'll do", so it's a task, not a skill
+- Anthropic is blocked by my ZDR account setting, so the judge only ever ran on Vertex (also j2)
+
+## Results
+Deterministic checks:
+
+| | D1 | D2 | D3 | D4 | D5 | D6 |
+|---|---|---|---|---|---|---|
+| v1 | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 |
+| v2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 |
+| v2.1 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 |
+
+Judge j3:
+
+| | S1 coverage | S2 evidence | S3 priority | S4 category | S5 placement |
+|---|---|---|---|---|---|
+| v1 | 0/2 | 1/2 | 2/2 | 1/2 | 1/2 |
+| v2 | 0/2 | 2/2 | 1/2 | 1/2 | 1/2 |
+| v2.1 | 0/2 | 2/2 | 1/2 | 2/2 | 2/2 |
+
+Calibration j3 vs. me (v1 + v2 outputs): 18/20 = 90 %. S1, S3, S4, S5 100 %, S2 50 %.
+
+## Findings
+- v2.1 is the best prompt so far, but S1 coverage is still 0/2 for every prompt
+    --> still missing: "safe, incremental delivery", "Owning technical direction", "open for feedback"
+- the title fix only works with the exact rule: no company and location, but the specialisation stays
+- S4 + S5 disagreements from iteration 1 are gone: framework = tool rule + neutral example
+- the 2 S2 disagreements are 2:1 votes --> borderline noise, accepted
+- S1 verdicts agree, but the failed items don't always match my reasons (e.g. v2 GitLab)
+- bias (leakage) doesn't go away with more cases, only noise does
+
+## Changes
+- prompt v2.1: title rule, every requirement is a skill (incl. soft skills and practices), one verbatim quote, counts only a guide, "X or Y" = must-have, frameworks = tools
+- labels: GitLab: removed the task, added "Vue.js or React" and "Owning technical direction". Duolingo: removed "Interdisciplinary work", added "high fidelity prototypes quickly", typos fixed
+- D2: punctuation doesn't count anymore, the words must still match in order
+- D4: title rule written into EVAL_SPEC
+- judge j2 --> j3: frameworks = tools, neutral S4 example (Django/Spring vs. Java/statistics), provider pinned
+- my S1 human labels re-checked against the new must-have lists
+
+## Next
+- scale up to 8 cases first, so the few-shot example in v3 can be picked from outside the dataset
+- then v3 few-shot, v4 CoT, v5 combined, all built on v2.1
+- winner rule into EVAL_SPEC section 8 before the big run, then land report.py

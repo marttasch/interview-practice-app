@@ -5,11 +5,14 @@ The checks (unit_tests/, later judges/) only READ the saved results.
 
 Usage (from the project root):
     uv run python -m evals.run_eval                       # all prompts, defaults from config.toml
-    uv run python -m evals.run_eval --prompts "v1 · zero-shot" --provider openrouter --model openai/gpt-6-luna
+    uv run python -m evals.run_eval --prompts v2.1                # short id = first word of the prompt name
+    uv run python -m evals.run_eval --prompts v1 v2 --provider openrouter --model openai/gpt-6-luna
     uv run python -m evals.run_eval --dry-run             # show what would run, no API calls
+    uv run python -m evals.run_eval --prompts v1 --force  # overwrite an existing result file on purpose
 
 Output: evals/results/<prompt>__<model>.jsonl (one line per case).
-The file is OVERWRITTEN on every run, so it always matches the current prompt text.
+If that file already exists, the prompt is SKIPPED (no calls): result files carry
+human labels + calibration. Use --force to overwrite it on purpose.
 """
 
 import argparse
@@ -71,30 +74,43 @@ def run_one(case: dict, prompt_version: str, *, provider: str, model: str, tempe
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate eval outputs: prompt × case.")
-    parser.add_argument("--prompts", nargs="+", default=list(SYSTEM_PROMPTS), help="prompt names (default: all)")
+    parser.add_argument("--prompts", nargs="+", default=list(SYSTEM_PROMPTS),
+                        help="prompt names or short ids like v2.1 (default: all)")
     parser.add_argument("--provider", default=DEFAULT_PROVIDER)
     parser.add_argument("--model", default=None, help="default: the provider's default_model")
     parser.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
     parser.add_argument("--dry-run", action="store_true", help="only print the plan, no API calls")
+    parser.add_argument("--force", action="store_true", help="overwrite existing result files")
     args = parser.parse_args()
 
     model = args.model or PROVIDERS[args.provider]["default_model"]
+    # short id "v2.1" -> full registry key "v2.1 · zero-shot (fixed)" (no dot typing needed)
+    short_ids = {name.split()[0]: name for name in SYSTEM_PROMPTS}
+    args.prompts = [short_ids.get(p, p) for p in args.prompts]
     unknown = [p for p in args.prompts if p not in SYSTEM_PROMPTS]
     if unknown:
-        parser.error(f"Unknown prompt(s): {unknown}. Choose from: {list(SYSTEM_PROMPTS)}")
+        parser.error(f"Unknown prompt(s): {unknown}. Choose from: {list(short_ids)}")
 
     cases = load_dataset()
-    print(f"📋 {len(args.prompts)} prompt(s) × {len(cases)} case(s) = {len(args.prompts) * len(cases)} calls")
     print(f"🤖 {args.provider} / {model} / temperature {args.temperature}")
-    if args.dry_run:
-        for p in args.prompts:
-            print(f"   would write: results/{slugify(p)}__{slugify(model)}.jsonl")
+    todo = []  # (prompt, out_path) that will really run
+    for p in args.prompts:
+        out_path = RESULTS_DIR / f"{slugify(p)}__{slugify(model)}.jsonl"
+        if out_path.exists() and not args.force:  # existing results carry human labels -> never overwrite by accident
+            what = "would skip (exists)" if args.dry_run else "skip"
+            print(f"⏭️  {what} {p}: results/{out_path.name} already exists (use --force to overwrite)")
+        else:
+            todo.append((p, out_path))
+            if args.dry_run:
+                print(f"   would write: results/{out_path.name}")
+    skipped = len(args.prompts) - len(todo)
+    print(f"📋 {len(todo)} prompt(s) × {len(cases)} case(s) = {len(todo) * len(cases)} calls ({skipped} skipped)")
+    if args.dry_run or not todo:
         return
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    for prompt_version in args.prompts:
-        out_path = RESULTS_DIR / f"{slugify(prompt_version)}__{slugify(model)}.jsonl"
-        with out_path.open("w", encoding="utf-8") as f:  # "w" = overwrite the old results
+    for prompt_version, out_path in todo:
+        with out_path.open("w", encoding="utf-8") as f:  # "w" = overwrite (only new files or --force reach this)
             for case in cases:
                 record = run_one(case, prompt_version, provider=args.provider, model=model, temperature=args.temperature)
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")

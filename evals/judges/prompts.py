@@ -12,7 +12,7 @@ Bump JUDGE_PROMPT_VERSION every time you change the prompt, so judge results
 stay comparable (it's saved with every verdict).
 """
 
-JUDGE_PROMPT_VERSION = "j2"   # j2: S3 rule for preference words ("preferred", "ideally"), from the iteration 1 calibration
+JUDGE_PROMPT_VERSION = "j3"   # j3: frameworks = tools, neutral S4 example (the old Vue/React one came from the GitLab JD). j2: S3 rule for preference words
 
 JUDGE_SYSTEM_PROMPT = """
 You are a judge. You grade the output of an LLM against the given criteria.
@@ -49,7 +49,7 @@ You are a judge. You grade the output of an LLM against the given criteria.
 - You check that each technical/tool/soft-skill label is sensible.
 - Reference: the category definitions in the judge prompt 
 - Pass: no clear misplacement. Borderline items (that fit two lists) don't count as a fail.
-- Examples: Vue.js or React are tools, as they are specific frameworks. Ruby or Python are technical skills, as they are more general.
+- Frameworks and libraries count as tools. Examples: Django or Spring are tools, as they are specific frameworks. Java or statistics are technical skills, as they are more general.
 
 ### S5 Placement correct (skill / topic / task)
 - You check that each item is in the right list, following the definitions.

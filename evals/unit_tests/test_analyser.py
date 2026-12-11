@@ -87,6 +87,11 @@ def normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def words_only(text: str) -> str:
+    """For D2: normalise, then drop punctuation, so a fixed typo like "Vue.js." vs "Vue.js" still counts."""
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", normalise(text))).strip()
+
+
 GENDER_SUFFIX = re.compile(r"\((m/w/d|m/f/d|w/m/d|f/m/d|gn\*?)\)", re.IGNORECASE)
 
 
@@ -113,8 +118,8 @@ def test_d1_schema_valid(stem, run):
 def test_d2_evidence_grounded(stem, run):
     """D2: every evidence quote really appears in the JD. Spec: 0 misses per run."""
     analysis = _analysis(run)
-    jd = normalise(_case(run)["jd_text"])
-    misses = [s.evidence for s in analysis.skills if normalise(s.evidence) not in jd]
+    jd = words_only(_case(run)["jd_text"])  # punctuation doesn't count, the words must match
+    misses = [s.evidence for s in analysis.skills if words_only(s.evidence) not in jd]
     assert not misses, f"{len(misses)}/{len(analysis.skills)} quotes not found in the JD: {misses}"
 
 

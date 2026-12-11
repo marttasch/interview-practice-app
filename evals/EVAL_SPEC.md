@@ -65,7 +65,7 @@
 - Threshold: 100 % of runs
 
 **D2 Evidence grounded**
-- Check: `normalise(evidence) in normalise(jd)` (lowercase, collapse whitespace, strip markdown `*`/`_`)
+- Check: `words_only(evidence) in words_only(jd)` (lowercase, collapse whitespace, strip markdown and punctuation). Punctuation doesn't count, e.g. when the model fixes a typo in the JD, but every word must match in the same order
 - Compared against: 📄 JD text
 - Threshold: **0 misses per run** (every skill needs a real verbatim quote; paraphrase = fail)
 
@@ -77,6 +77,7 @@
 **D4 Title correct**
 - Check: **exact match** after removing `(m/w/d)`, `(m/f/d)`, `(gn*)` (+ normalising case/spaces); the label may list **several accepted titles**
 - Why not substring: "Designer" would pass for "Senior Product Designer" (false pass)
+- Title rule: the title as written in the JD, without company name and location. A specialisation or team that belongs to the title (e.g. ", Subscription Lifecycle") stays in the title (the plain role alone fails)
 - Compared against: 🏷️ hand label
 - Threshold: ≥ 90 % of cases
 
@@ -113,6 +114,7 @@
 **S4 Skill Category correct** 🔥🔥 (mid weight)
 - The judge asks: "Is each technical/tool/soft label sensible?"
 - Reference: the category definitions in the judge prompt (no hand labels: every run has different skills, so labels wouldn't line up)
+- Frameworks and libraries (Rails, React, Django) count as tools, the same rule as in the analyser prompt from v2.1 on
 - Threshold: ≥ 80 % Pass
 
 **S5 Placement correct (skill / topic / task)** 🔥🔥 (mid weight)
@@ -161,6 +163,7 @@
 
 ## 6. Judge design
 - 🤖 **Model:** a cheap but capable model from a **different family** than the one being tested (e.g. `anthropic/claude-haiku-5.5` judges Google's Gemma). **Why:** to avoid self-preference bias. A tiny local model is too weak to judge reliably, and only calibration (section 7) proves the judge is good enough.
+- **Pinned provider:** OpenRouter can send each call to a different upstream (Anthropic, Bedrock, Vertex, Azure ...), which adds noise. So every judge call goes to google-vertex/global without fallbacks. It's the only endpoint my account's zero data retention (ZDR) setting allows. If that ever changes, the judge has to be calibrated again.
 - 🌡️ **Temperature 0**, structured output (Pydantic schema).
 - 🗳️ **Majority of 3:** every output is judged 3×, the majority decides per criterion. **Why:** even at temperature 0, one run flipped ~5 % of the verdicts on the same output (noise test, iteration 1).
 - ✅❌ **Binary Pass/Fail per criterion**, not a 1–10 score. **Why:** easier to calibrate, and humans agree more often.

@@ -39,6 +39,10 @@ JUDGE_DIR = RESULTS_DIR / "judge"
 
 JUDGE_PROVIDER = "openrouter"
 JUDGE_MODEL = "anthropic/claude-haiku-5.5"   # different family than Gemma (no self-preference), see EVAL_SPEC section 6
+# Upstream provider OpenRouter must use for the judge (no fallbacks). Mixed providers = extra verdict noise.
+# google-vertex/global = the only endpoint my account's ZDR (zero data retention) setting allows.
+# Part of the judge's identity: if it changes, re-calibrate the judge.
+JUDGE_UPSTREAM = "google-vertex/global"
 JUDGE_TEMPERATURE = 0.0
 CRITERIA = list(JudgeResult.model_fields)    # s1_skill_coverage, s2_..., ...
 # S1/S2: "in doubt, fail". S3-S5: "borderline doesn't count". Used for a tie (only when a vote failed).
@@ -83,6 +87,7 @@ def ask_judge(case: dict, run: dict, model: str) -> tuple[dict, dict]:
                 ],
                 temperature=JUDGE_TEMPERATURE,
                 response_format=JudgeResult,
+                extra_body={"provider": {"order": [JUDGE_UPSTREAM], "allow_fallbacks": False}},
             )
             break
         except RETRYABLE as e:
@@ -119,6 +124,7 @@ def judge_one(case: dict, run: dict, model: str, votes: int) -> dict:
         "prompt_version": run["prompt_version"],
         "analysis_model": run["model"],
         "judge_model": model,
+        "judge_upstream": JUDGE_UPSTREAM,
         "judge_prompt_version": JUDGE_PROMPT_VERSION,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "votes": votes,
@@ -225,7 +231,7 @@ def main() -> None:
 
     runs = [(p, json.loads(line)) for p in files for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
     todo = [(p, r) for p, r in runs if r["output"] is not None]
-    print(f"⚖️ judge {args.model} · prompt {JUDGE_PROMPT_VERSION} · {len(todo)} output(s) from {len(files)} file(s)"
+    print(f"⚖️ judge {args.model} via {JUDGE_UPSTREAM} · prompt {JUDGE_PROMPT_VERSION} · {len(todo)} output(s) from {len(files)} file(s)"
           f" · {args.votes} vote(s) each = {len(todo) * args.votes} calls")
     if skipped := len(runs) - len(todo):
         print(f"   skipping {skipped} run(s) without output (D1 failures)")

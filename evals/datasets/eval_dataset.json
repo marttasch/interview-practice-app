@@ -7,7 +7,7 @@
       "title": "Intermediate Fullstack Engineer, Subscription Lifecycle",
       "company": "GitLab",
       "seniority": ["mid"],
-      "must_have_skills": ["Fullstack Development", "Ruby on Rails", "Transactional flows", "Communication", "safe, incremental delivery", "Engineering Practices for safety and monitoring"]
+      "must_have_skills": ["Fullstack Development", "Ruby on Rails", "Vue.js or React", "Owning technical direction", "Transactional flows", "Communication", "safe, incremental delivery"]
     },
     "notes": "GitLab Intermediate Fullstack Engineer. Tech baseline; logged run fd14b975 showed placement + category errors (see EVAL_LOG.md)."
   },
@@ -19,7 +19,7 @@
       "title": "Senior Product Designer",
       "company": "Duolingo",
       "seniority": ["senior", "Lead"],
-      "must_have_skills": ["Interdisciplinary work", "high bar for visual design and interaction details", "shipping prodocts at scale", "explain your work", "open for feedback", "bravery in solvin hard problems"]
+      "must_have_skills": ["high fidelity prototypes quickly", "high bar for visual design and interaction details", "shipping products at scale", "explain your work", "open for feedback", "bravery in solving hard problems"]
     },
     "notes": "Duolingo Product Designer. Non-engineering tech role; logged run a7bc2a7a missed \"Mentor and lead\" as a topic."
   }

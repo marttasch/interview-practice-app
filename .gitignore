@@ -22,3 +22,6 @@ PLAN.md
 # LibreOffice lock files + calibration backups
 .~lock.*#
 *.ods.bak
+
+# local agent files (skills symlink, worktrees)
+.claude/

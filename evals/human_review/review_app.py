@@ -10,15 +10,34 @@ Blind on purpose: it never opens evals/results/judge/, so the judge's verdicts
 can't bias you. It only reads evals/datasets/eval_dataset.json and
 evals/results/*.jsonl, so it never calls an LLM (free to use).
 
-Your labels are saved to evals/human_review/human_labels.json on every
-"Save & next", keyed by Run + Case + Criterion (the same key as the Review sheet).
-build_calibration.py fills Review D + E from that file.
-Other labels file (e.g. for tests): set HUMAN_LABELS_PATH.
+Labellers: pick yours in the sidebar. Labels are saved on every "Save & next",
+keyed by Run + Case + Criterion (the same key as the Review sheet):
+- martin: evals/human_review/human_labels.json. build_calibration.py fills
+  Review D + E from that file.
+- anyone else (e.g. labeller-b): evals/human_review/human_labels_<id>.json,
+  same format.
+The app only reads the current labeller's own file, so nobody sees someone
+else's labels while labelling. Other labels file (e.g. for tests): set
+HUMAN_LABELS_PATH, the other labellers' files then sit next to it.
+
+Lock: ?labeller=<id> in the URL hides the picker and fixes the labeller, e.g.
+send labeller-b this link: http://localhost:8501/?labeller=labeller-b
+An unknown id stops the app (no fallback to martin). This only guards against
+switching by accident. It isn't real security: anyone can edit the URL.
+
+Sample: if evals/human_review/calibration_sample.json exists (made by
+make_sample.py), you only see the outputs assigned to you (the shared overlap
++ your own share). Without it you see every row. Other sample file: set
+CALIBRATION_SAMPLE_PATH.
+
+A bit of motivation: toasts at 25 / 50 / 75 % and for every finished output,
+balloons at the end. It rewards progress only, never speed or a verdict.
 
 Usage (from the project root):
+    uv run python -m evals.human_review.make_sample   # optional, once
     uv run streamlit run evals/human_review/review_app.py
 
-When every row is labelled: run the judge, then build the sheet without --blind:
+When martin has labelled every row: run the judge, then build the sheet without --blind:
     uv run python -m evals.judges.run_judge
     uv run python -m evals.human_review.build_calibration
 """
@@ -51,6 +70,12 @@ from evals.human_review.build_calibration import (  # noqa: E402  (needs the pat
     read_human_labels,
     run_label,
 )
+from evals.human_review.make_sample import (  # noqa: E402
+    DEFAULT_LABELLERS,
+    MAIN_LABELLER,
+    SAMPLE_PATH,
+    read_sample,
+)
 from evals.judges.prompts import JUDGE_SYSTEM_PROMPT  # noqa: E402  (the rubric text, not the verdicts)
 
 RESULTS = ["Pass", "Fail", "N/A"]   # same choices as the Review sheet's dropdown
@@ -60,6 +85,15 @@ RESULT_EMOJI = {"Pass": "✅ Pass", "Fail": "❌ Fail", "N/A": "➖ N/A"}   # bu
 PRIORITY_BADGE = {"must-have": ":orange-badge[⭐ must-have]", "nice-to-have": ":blue-badge[➕ nice-to-have]"}
 PRIORITY_COLOR = {"must-have": "orange", "nice-to-have": "blue"}   # JD highlight colors on S3
 CATEGORIES = ["technical", "tool", "soft"]
+MILESTONES = [25, 50, 75]   # % of your rows that get a toast (100 % gets the balloons)
+CHEERS = [   # rotate per saved label. Progress only: nothing about speed or about Pass / Fail
+    "Careful eyes make good data.",
+    "One more row for a fairer judge.",
+    "Nice and steady.",
+    "The judge will have to live up to this.",
+    "Every label makes the eval a bit more honest.",
+    "Good call, whatever the call was.",
+]
 
 
 class ReviewRow(NamedTuple):
@@ -91,22 +125,34 @@ def build_rows(runs: list[dict]) -> list[ReviewRow]:
     return [ReviewRow((run_label(run), run["case_id"], crit.id), crit, run) for crit in CRITERIA for run in by_case]
 
 
+def assigned_outputs(sample: dict, labeller: str) -> set[tuple[str, str]]:
+    """The (run, case) outputs this labeller labels: the overlap + their own share."""
+    return {(o["run"], o["case"]) for o in sample["assignments"].get(labeller, [])}
+
+
 # =======
-# 🏷️ Labels file (human_labels.json)
+# 🏷️ Labels files (human_labels.json + one per other labeller)
 # =======
+
+def labels_path(labeller: str) -> Path:
+    """martin keeps human_labels.json (build_calibration reads it), anyone else gets human_labels_<id>.json."""
+    if labeller == MAIN_LABELLER:
+        return LABELS_PATH
+    return LABELS_PATH.with_name(f"{LABELS_PATH.stem}_{labeller}{LABELS_PATH.suffix}")
+
 
 def is_labelled(labels: dict, key: tuple[str, str, str]) -> bool:
     return labels.get(key, {}).get("result") in RESULTS
 
 
-def save_label(key: tuple[str, str, str], result: str, reason: str, rubric_note: str) -> dict:
-    """Save one label and return all labels.
+def save_label(path: Path, key: tuple[str, str, str], result: str, reason: str, rubric_note: str) -> dict:
+    """Save one label to `path` and return all labels in it.
 
     Re-reads the file first (another tab may have saved meanwhile), then writes
     atomically: a temp file next to it + os.replace. So a crash mid-write can
     never leave a half-written labels file behind.
     """
-    labels = read_human_labels(LABELS_PATH)
+    labels = read_human_labels(path)
     run, case, criterion = key
     labels[key] = {
         "run": run, "case": case, "criterion": criterion,
@@ -116,13 +162,13 @@ def save_label(key: tuple[str, str, str], result: str, reason: str, rubric_note:
     # "run | case | criterion" keys are only for reading the file, sorted so diffs stay small
     data = {" | ".join(k): rec for k, rec in sorted(labels.items())}
 
-    LABELS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=LABELS_PATH.parent, prefix=f".{LABELS_PATH.name}.", suffix=".tmp")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
-        os.replace(tmp, LABELS_PATH)   # atomic: the old file or the new one, never half of it
+        os.replace(tmp, path)   # atomic: the old file or the new one, never half of it
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
@@ -243,9 +289,12 @@ def show_prompt_section(title_start: str) -> None:
 # 🧭 Navigation (callbacks run before the next rerun)
 # =======
 
-def widget_key(field: str, key: tuple[str, str, str]) -> str:
-    """One widget key per row, so every row gets its own inputs (prefilled from its saved label)."""
-    return f"{field}|{'|'.join(key)}"
+def widget_key(field: str, labeller: str, key: tuple[str, str, str]) -> str:
+    """One widget key per labeller + row, so every row gets its own inputs (prefilled from its saved label).
+
+    The labeller is part of it, so a switch never carries one labeller's input over to the next.
+    """
+    return f"{field}|{labeller}|{'|'.join(key)}"
 
 
 def next_unlabelled(keys: list[tuple[str, str, str]], labels: dict, after: int) -> int:
@@ -261,22 +310,70 @@ def go_to(pos: int) -> None:
     st.session_state.pos = pos
 
 
-def save_and_next(keys: list[tuple[str, str, str]], pos: int) -> None:
+def save_and_next(keys: list[tuple[str, str, str]], pos: int, labeller: str) -> None:
     """'Save & next': check the input, save it, move to the next row."""
     key = keys[pos]
-    result = st.session_state.get(widget_key("result", key))
-    reason = (st.session_state.get(widget_key("reason", key)) or "").strip()
-    note = (st.session_state.get(widget_key("note", key)) or "").strip()
+    result = st.session_state.get(widget_key("result", labeller, key))
+    reason = (st.session_state.get(widget_key("reason", labeller, key)) or "").strip()
+    note = (st.session_state.get(widget_key("note", labeller, key)) or "").strip()
     if result not in RESULTS:
         st.session_state.flash = ("error", "Pick Pass, Fail or N/A first.")
         return
     if not reason:
         st.session_state.flash = ("error", "Write a one-line reason first: what you checked and what you found.")
         return
-    labels = save_label(key, result, reason, note)
+    path = labels_path(labeller)
+    before = read_human_labels(path)
+    labels = save_label(path, key, result, reason, note)
     st.session_state.flash = ("saved", f"Saved {result}: {' · '.join(key)}")
+    queue_rewards(keys, key, before, labels, labeller)
     # Last row: jump back to a row you skipped (if any)
     st.session_state.pos = pos + 1 if pos + 1 < len(keys) else next_unlabelled(keys, labels, pos)
+
+
+def switch_labeller() -> None:
+    """A new labeller starts at their first unlabelled row, without the last labeller's messages."""
+    for name in ("pos", "flash", "rewards"):
+        st.session_state.pop(name, None)
+
+
+# =======
+# 🎉 Small rewards: progress only, never speed or a verdict (that would bias the labels)
+# =======
+
+def cheer(n: int) -> str:
+    return CHEERS[n % len(CHEERS)]
+
+
+def output_done(labels: dict, keys: list[tuple[str, str, str]], output: tuple[str, str]) -> bool:
+    """Are all criteria of this (run, case) output labelled?"""
+    return all(is_labelled(labels, k) for k in keys if k[:2] == output)
+
+
+def queue_rewards(keys: list[tuple[str, str, str]], key: tuple[str, str, str], before: dict, after: dict,
+                  labeller: str) -> None:
+    """After a save: count it, and queue a toast if it crossed a milestone or finished an output.
+
+    `fired` remembers every toast, so it shows once per session, even if you edit labels later.
+    """
+    saved = st.session_state.saved_count
+    saved[labeller] = saved.get(labeller, 0) + 1
+    fired, rewards = st.session_state.fired, st.session_state.setdefault("rewards", [])
+
+    done_before = sum(is_labelled(before, k) for k in keys)
+    done_after = sum(is_labelled(after, k) for k in keys)
+    crossed = [pct for pct in MILESTONES if done_before * 100 < pct * len(keys) <= done_after * 100
+               and (labeller, pct) not in fired]
+    fired.update((labeller, pct) for pct in crossed)
+    if crossed and done_after < len(keys):   # the last row gets the balloons instead
+        rewards.append((f"{max(crossed)} % of your rows labelled! {cheer(saved[labeller])}", ":material/flag:"))
+
+    output = key[:2]
+    if (labeller, output) not in fired and output_done(after, keys, output) and not output_done(before, keys, output):
+        fired.add((labeller, output))
+        outputs = list(dict.fromkeys(k[:2] for k in keys))
+        n_done = sum(output_done(after, keys, o) for o in outputs)
+        rewards.append((f"Output {n_done}/{len(outputs)} done!", ":material/task_alt:"))
 
 
 # =======
@@ -372,31 +469,80 @@ cases, runs = load_data()
 if not runs:
     st.error("No outputs in evals/results/. Run `uv run python -m evals.run_eval` first.")
     st.stop()
+
+try:
+    sample = read_sample(SAMPLE_PATH)   # read on every rerun: tiny file, always fresh
+except Exception as e:  # broken file: stop instead of showing the wrong rows
+    st.error(f"Can't read the sample file `{SAMPLE_PATH}` ({e}). Fix or move it, then reload the page.")
+    st.stop()
+
+# Who is labelling? Everything below only uses this labeller's own labels file.
+labellers = list(sample["assignments"]) if sample else DEFAULT_LABELLERS
+if st.session_state.get("labeller") not in labellers:   # e.g. a new sample file without that labeller
+    st.session_state.pop("labeller", None)
+locked = st.query_params.get("labeller")   # ?labeller=<id>: no picker, only this labeller
+if locked is not None and locked not in labellers:   # no fallback to martin: that would show his labels
+    st.error(f"Unknown labeller `{locked}` in the URL. Known labellers: {', '.join(labellers)}. "
+             "Check the link you got.")
+    st.stop()
+with st.sidebar:
+    st.header("🧑‍⚖️ Human review")
+    if locked is not None:
+        if st.session_state.get("labeller") != locked:   # first run, or the URL changed in this session
+            switch_labeller()
+            st.session_state.labeller = locked
+        labeller = locked
+        st.markdown(f"Labelling as: **{locked}** (locked)")
+    else:
+        labeller = st.selectbox("Labeller", labellers, key="labeller", on_change=switch_labeller,
+                                help="Your labels go to your own file. Nobody sees anyone else's labels here.")
+labeller_file = labels_path(labeller)
+
+# Sample: only this labeller's outputs (the overlap + their own share)
+missing = 0
+if sample:
+    assigned = assigned_outputs(sample, labeller)
+    present = {(run_label(run), run["case_id"]) for run in runs}
+    missing = len(assigned - present)
+    runs = [run for run in runs if (run_label(run), run["case_id"]) in assigned]
+    sample_mode = f"🎲 Sample: {len(assigned)} outputs ({len(sample.get('overlap', []))} overlap)"
+    if not runs:
+        st.error(f"None of the outputs assigned to `{labeller}` in `{SAMPLE_PATH.name}` are in evals/results/. "
+                 "Did the results change? Make a new sample with `make_sample.py --force`.")
+        st.stop()
+else:
+    sample_mode = "No sample file: showing all rows"
 rows = build_rows(runs)
 keys = [row.key for row in rows]
 
 try:
-    labels = read_human_labels(LABELS_PATH)   # read on every rerun: tiny file, always fresh
+    labels = read_human_labels(labeller_file)   # read on every rerun: tiny file, always fresh
 except Exception as e:  # broken file: stop instead of overwriting your labels
-    st.error(f"Can't read `{LABELS_PATH}` ({e}). Fix or move the file, then reload the page.")
+    st.error(f"Can't read `{labeller_file}` ({e}). Fix or move the file, then reload the page.")
     st.stop()
 
 # Session state, all in one place
 if "pos" not in st.session_state:   # start at the first unlabelled row
     st.session_state.pos = next((i for i, k in enumerate(keys) if not is_labelled(labels, k)), 0)
 st.session_state.pos = min(st.session_state.pos, len(rows) - 1)   # fewer rows after a reload?
-st.session_state.setdefault("celebrated", False)
-flash = st.session_state.pop("flash", None)   # message from the last callback (saved / error)
+st.session_state.setdefault("celebrated_by", set())   # labellers who got their balloons
+st.session_state.setdefault("fired", set())           # reward toasts already shown: (labeller, milestone or output)
+st.session_state.setdefault("saved_count", {})        # labels saved this session, per labeller
+flash = st.session_state.pop("flash", None)           # message from the last callback (saved / error)
+rewards = st.session_state.pop("rewards", [])         # reward toasts from the last save
 
 pos = st.session_state.pos
 row = rows[pos]
 crit_rows = {crit.id: [i for i, r in enumerate(rows) if r.crit.id == crit.id] for crit in CRITERIA}
 done = sum(is_labelled(labels, k) for k in keys)
+n_saved = st.session_state.saved_count.get(labeller, 0)
 
 with st.sidebar:
-    st.header("🧑‍⚖️ Human review")
-    labels_shown = LABELS_PATH.relative_to(PROJECT_DIR) if LABELS_PATH.is_relative_to(PROJECT_DIR) else LABELS_PATH
-    st.caption(f"🙈 Blind: the judge's verdicts are never loaded.  \n💾 Labels: `{labels_shown}`")
+    labels_shown = (labeller_file.relative_to(PROJECT_DIR) if labeller_file.is_relative_to(PROJECT_DIR)
+                    else labeller_file)
+    st.caption(f"🙈 Blind: the judge's verdicts and other labellers' labels are never loaded.  \n"
+               f"💾 Labels: `{labels_shown}`  \n{sample_mode}")
+    st.caption(f"✍️ {n_saved} label(s) saved this session" + (f" · {cheer(n_saved)}" if n_saved else ""))
     if st.button("Reload files", icon=":material/refresh:"):
         st.cache_data.clear()
         st.rerun()
@@ -418,15 +564,24 @@ st.title("🧑‍⚖️ Human review: S1-S5")
 
 # 🎉 Every row labelled: celebrate once, then show the next step
 if done == len(keys):
-    if not st.session_state.celebrated:
+    if labeller not in st.session_state.celebrated_by:
         st.balloons()
-        st.session_state.celebrated = True
-    st.success("Next: run the judge (`uv run python -m evals.judges.run_judge`), then build the calibration "
-               "sheet **without** `--blind` (`uv run python -m evals.human_review.build_calibration`). "
-               "Your labels come from human_labels.json, so you can still fix any row here and rebuild.",
-               title=f"All {len(keys)} rows labelled 🎉", icon=":material/celebration:")
+        st.session_state.celebrated_by.add(labeller)
+    if labeller == MAIN_LABELLER:
+        st.success("Next: run the judge (`uv run python -m evals.judges.run_judge`), then build the calibration "
+                   "sheet **without** `--blind` (`uv run python -m evals.human_review.build_calibration`). "
+                   "Your labels come from human_labels.json, so you can still fix any row here and rebuild.",
+                   title=f"All {len(keys)} rows labelled 🎉", icon=":material/celebration:")
+    else:   # no judge or calibration steps here: those would show the judge's verdicts and martin's labels
+        st.success(f"Thank you! Your labels are saved in `{labels_shown}`. Hand that file to Martin. "
+                   "You can still fix any row here before you do.",
+                   title=f"All {len(keys)} rows labelled 🎉", icon=":material/celebration:")
 else:
-    st.session_state.celebrated = False
+    st.session_state.celebrated_by.discard(labeller)
+
+if missing:
+    st.warning(f"{missing} output(s) assigned to you in `{SAMPLE_PATH.name}` aren't in evals/results/ anymore. "
+               "Did the results change?")
 
 if len(set(keys)) < len(keys):
     st.warning("Two result files share a prompt prefix + model, so some rows share one label key "
@@ -479,19 +634,24 @@ with col_jd:
 # Your label
 if flash and flash[0] == "saved":
     st.toast(flash[1], icon=":material/check:")
+for text, icon in rewards:
+    st.toast(text, icon=icon)
 saved = labels.get(row.key, {})
 with st.form("label_form"):
     st.markdown(f"**Your label for {row.crit.id}** · {row.key[1]} · {row.key[0]}")
     if flash and flash[0] == "error":
         st.error(flash[1])
-    st.segmented_control("Verdict", RESULTS, format_func=RESULT_EMOJI.get, key=widget_key("result", row.key),
+    st.segmented_control("Verdict", RESULTS, format_func=RESULT_EMOJI.get,
+                         key=widget_key("result", labeller, row.key),
                          default=saved.get("result") if saved.get("result") in RESULTS else None)
-    st.text_input("Reason (one line, required)", value=saved.get("reason", ""), key=widget_key("reason", row.key),
-                  required=True, placeholder="What you checked and what you found, e.g. 'Ruby on Rails not in skills'")
-    st.text_input("Rubric note (optional)", value=saved.get("rubric_note", ""), key=widget_key("note", row.key),
+    st.text_input("Reason (one line, required)", value=saved.get("reason", ""),
+                  key=widget_key("reason", labeller, row.key), required=True,
+                  placeholder="What you checked and what you found, e.g. 'Ruby on Rails not in skills'")
+    st.text_input("Rubric note (optional)", value=saved.get("rubric_note", ""),
+                  key=widget_key("note", labeller, row.key),
                   placeholder="A problem with the rubric itself, e.g. 'pass rule unclear for merged skills'")
     st.form_submit_button("Save & next", type="primary", icon=":material/save:", key="save",
-                          on_click=save_and_next, args=(keys, pos))
+                          on_click=save_and_next, args=(keys, pos, labeller))
     st.caption((f"Last saved {saved['updated_at']}. " if saved.get("updated_at") else "Not labelled yet. ")
                + "Enter in a text field = Save & next.")
 

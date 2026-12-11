@@ -36,7 +36,13 @@ Sprint1-InterviewPracticeApp/
     │   └── raw_runs.jsonl        # Logged app runs
     ├── results/                  # Generated outputs, one file per prompt and model
     ├── unit_tests/               # Deterministic checks D1-D6 (pytest, no API calls)
-    └── judges/                   # LLM judge for semantic checks S1-S5 (work in progress)
+    ├── judges/                   # LLM judge for semantic checks S1-S5
+    └── human_review/
+        ├── review_app.py         # Streamlit app to label outputs blind
+        ├── make_sample.py        # Picks the outputs to label (calibration sample)
+        ├── build_calibration.py  # Calibration sheet: my labels vs. the judge
+        ├── human_labels.json     # My labels
+        └── calibration.ods       # Calibration sheet (LibreOffice)
 ```
 
 ## Setup
@@ -82,10 +88,45 @@ model, prompt and temperature settings plus the run history.
    uv run streamlit run evals/viewer.py
    ```
 
-4. LLM judge (work in progress):
+4. LLM judge for S1-S5 (`anthropic/claude-haiku-5.5` via OpenRouter, majority of 3
+   votes, ~$0.015 for 4 outputs):
 
    ```bash
+   uv run python -m evals.judges.run_judge --dry-run   # show the plan only
    uv run python -m evals.judges.run_judge
+   uv run python -m evals.judges.run_judge --only v1   # only result files whose name contains "v1"
    ```
 
 See `evals/EVAL_SPEC.md` for what each check measures.
+
+## Calibrate the judge
+
+Before trusting the judge, check it against human labels (EVAL_SPEC section 7).
+
+1. Pick the outputs to label (fixed seed, split between two labellers):
+
+   ```bash
+   uv run python -m evals.human_review.make_sample           # 12 outputs, 4 overlap
+   uv run python -m evals.human_review.make_sample --force   # overwrite an existing sample
+   ```
+
+2. Label blind in the review app (no judge verdicts shown):
+
+   ```bash
+   uv run streamlit run evals/human_review/review_app.py
+   ```
+
+   Second labeller: open `http://localhost:8501/?labeller=labeller-b`
+   --> own labels file (`human_labels_labeller-b.json`), can't see my labels.
+   The lock only prevents switching by accident, it's not real security.
+
+3. Run the judge (step 4 above), then build the sheet:
+
+   ```bash
+   uv run python -m evals.human_review.build_calibration
+   ```
+
+   --> `evals/human_review/calibration.ods` with the agreement per criterion
+   (only reads my labels for now, not labeller-b's)
+
+Target: ≥ 80 % agreement per criterion and 0 false passes on S1/S2.

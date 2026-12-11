@@ -81,6 +81,8 @@ model, prompt and temperature settings plus the run history.
    uv run pytest evals/unit_tests -v -k d2             # a single check, verbose
    ```
 
+   `-q` quiet, `-v` verbose (one line per test), `-k d2` only tests with "d2" in the name.
+
 3. Compare outputs by eye (free, no API calls): JD, expected labels and two
    prompt outputs side by side:
 
@@ -109,6 +111,9 @@ Before trusting the judge, check it against human labels (EVAL_SPEC section 7).
    uv run python -m evals.human_review.make_sample           # 12 outputs, 4 overlap
    uv run python -m evals.human_review.make_sample --force   # overwrite an existing sample
    ```
+
+   It picks 12 outputs at random but evenly spread over the prompt versions and
+   cases. We both label the same 4, and each of us gets 4 of the other 8.
 
 2. Label blind in the review app (no judge verdicts shown):
 

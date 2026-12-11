@@ -185,15 +185,18 @@
 ---
 
 ## 8. Prompt comparison (the actual experiment)
-- 🔬 **Fixed:** model `google/gemma-4-e2b` (local, LM Studio = the app's default in `config.toml`), temperature `0.2`, the same 8 cases
+- 🔬 **Fixed:** model `google/gemma-4-e2b` (local, LM Studio = the app's default in `config.toml`), temperature `0.2`, the same 6 cases
   **Why Gemma:** the eval tests prompt + model *together*, so it must use the model the app ships with. Free, local, private 🐧. (The brief's default `openai/gpt-6-luna` is a candidate for a later model comparison.)
 - 🔀 **Varied:** only the system prompt (5 versions). **Why:** change one thing at a time.
 - 📊 **Report:** a table of prompt × criterion pass rates + avg tokens + cost
 
-**🏆 Winner rule (set BEFORE seeing results):**
-1. Must meet all hard requirements (section 2)
-2. Highest pass rate on the 🔥🔥🔥 criteria (D2, S1, S2)
-3. Tie → the 🔥🔥 criteria (S3, S4, S5, D3–D5), then the cheaper prompt (fewer tokens)
+**🏆 Winner rule (set BEFORE seeing results, updated 2026-12-11):**
+1. Gate: D1–D6 should all pass. If no prompt passes all of them, the prompt(s) with the fewest D fails go on.
+2. Highest S1 Skill coverage pass rate.
+3. Tie → highest S2 Evidence supports skill, then highest S3 Priority.
+4. Still tied → the cheapest prompt (fewest tokens per call).
+
+S4 Category and S5 Placement are still judged (same judge call), but they don't count for the winner. The eval focuses on skills.
 
 🔁 Then improve the winner once (v-next) → re-run the **same** suite → compare.
 

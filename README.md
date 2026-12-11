@@ -68,11 +68,19 @@ model, prompt and temperature settings plus the run history.
 1. Generate outputs (calls the model for every prompt x every dataset case):
 
    ```bash
-   uv run python -m evals.run_eval                     # defaults from config.toml
-   uv run python -m evals.run_eval --dry-run           # show the plan only
-   uv run python -m evals.run_eval --prompts "v2 · zero-shot (structured)"
+   uv run python -m evals.run_eval                                     # all prompts, defaults from config.toml
+   uv run python -m evals.run_eval --dry-run                           # show the plan only
+   uv run python -m evals.run_eval --prompts "v2.1 · zero-shot (fixed)"  # full prompt name
+   uv run python -m evals.run_eval --prompts v2.1                      # short id = first word of the prompt name
+   uv run python -m evals.run_eval --prompts v2.1 v3                   # several prompts
+   uv run python -m evals.run_eval --prompts v2.1 --force              # overwrite an existing result file
    uv run python -m evals.run_eval --provider openrouter --model openai/gpt-6-luna
    ```
+
+   Guardrail: the runner never overwrites an existing result file by accident.
+   It skips it with a message, because those outputs carry my human labels and
+   judge verdicts. I use `--force` only when I really want a fresh run, e.g.
+   after a failed run.
 
 2. Run the deterministic checks on the saved outputs (free, no API calls):
 
@@ -96,7 +104,7 @@ model, prompt and temperature settings plus the run history.
    ```bash
    uv run python -m evals.judges.run_judge --dry-run   # show the plan only
    uv run python -m evals.judges.run_judge
-   uv run python -m evals.judges.run_judge --only v1   # only result files whose name contains "v1"
+   uv run python -m evals.judges.run_judge --only v2-1   # only result files whose name contains "v1"
    ```
 
 See `evals/EVAL_SPEC.md` for what each check measures.

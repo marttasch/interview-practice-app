@@ -9,7 +9,7 @@ from backend.analyser import (
     DEFAULT_PROMPT, DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, DEVELOPER_MODE, PROVIDERS, AnalysisError, analyse_jd,
 )
 from backend.models import JobAnalysis
-from backend.prompts import SYSTEM_PROMPTS
+from backend.prompts import SYSTEM_PROMPTS, output_model_for
 from backend.run_logger import load_runs, record_run
 
 
@@ -344,6 +344,7 @@ if analyse:
             analysis, usage = analyse_jd(
                 jd, SYSTEM_PROMPTS[prompt_name],
                 model=model, temperature=temperature, provider=provider,
+                output_model=output_model_for(prompt_name),
             )
             record_run(jd, analysis, usage=usage, **log)  # 📝 feeds the eval dataset
             show_result(analysis, usage, **meta)

@@ -62,6 +62,9 @@ def show_output(stem: str, result: dict | None) -> None:
     role = out["role"]
     st.markdown(f"**{role['title']}** · {role.get('company') or '—'} · seniority: `{role.get('seniority')}`")
     st.write(role["summary"])
+    if reasoning := out.get("reasoning"):  # CoT prompts only
+        with st.expander("🧠 Reasoning (CoT)"):
+            st.text(reasoning)
 
     tab_skills, tab_topics, tab_tasks, tab_raw = st.tabs(
         [f"Skills ({len(out['skills'])})", f"Topics ({len(out['topics'])})",

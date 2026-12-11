@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Role(BaseModel):
@@ -32,6 +32,16 @@ class Task(BaseModel):
 
 
 class JobAnalysis(BaseModel):
+    role: Role
+    skills: list[Skill]
+    topics: list[Topic]
+    tasks: list[Task]
+
+
+class JobAnalysisCoT(BaseModel):
+    """JobAnalysis + `reasoning` for CoT prompts. The field comes first, so the model thinks before it answers."""
+
+    reasoning: str = Field(description="Your step-by-step notes, following the CHAIN OF THOUGHT steps. Short notes, not prose.")
     role: Role
     skills: list[Skill]
     topics: list[Topic]

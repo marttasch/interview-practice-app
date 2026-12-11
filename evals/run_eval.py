@@ -28,7 +28,7 @@ from backend.analyser import (
     AnalysisError,
     analyse_jd,
 )
-from backend.prompts import SYSTEM_PROMPTS
+from backend.prompts import SYSTEM_PROMPTS, output_model_for
 
 EVALS_DIR = Path(__file__).resolve().parent
 DATASET_PATH = EVALS_DIR / "datasets" / "eval_dataset.json"
@@ -64,6 +64,7 @@ def run_one(case: dict, prompt_version: str, *, provider: str, model: str, tempe
             model=model,
             temperature=temperature,
             provider=provider,
+            output_model=output_model_for(prompt_version),
         )
         record["output"] = analysis.model_dump()
         record["usage"] = usage.model_dump() if usage else None

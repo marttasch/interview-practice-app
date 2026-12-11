@@ -67,6 +67,8 @@ def criterion_name(field: str) -> str:
 def build_user_message(case: dict, output: dict) -> str:
     """The data for the judge. Delimiters keep JD text from acting like instructions."""
     must_haves = "\n".join(f"- {s}" for s in case["expected"].get("must_have_skills", []))
+    # grade the analysis only, not the CoT notes
+    output = {k: v for k, v in output.items() if k != "reasoning"}
     return (
         f"<must_have_skills>\n{must_haves}\n</must_have_skills>\n\n"
         f"<jd>\n{case['jd_text']}\n</jd>\n\n"

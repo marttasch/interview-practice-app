@@ -9,6 +9,7 @@ import dotenv
 from openai import OpenAI
 from openai.types import CompletionUsage
 from openai.types.chat import ChatCompletionMessageParam
+from pydantic import BaseModel
 
 from backend.models import JobAnalysis
 
@@ -50,8 +51,11 @@ def analyse_jd(
     model: str = DEFAULT_MODEL,
     temperature: float = DEFAULT_TEMPERATURE,
     provider: str = DEFAULT_PROVIDER,
+    output_model: type[BaseModel] = JobAnalysis,
 ) -> tuple[JobAnalysis, CompletionUsage | None]:
     """Send the JD to the LLM and get a validated JobAnalysis back.
+
+    output_model: the schema to enforce (see prompts.output_model_for).
 
     Returns (analysis, usage) so you can also look at the token counts.
     """
@@ -67,7 +71,7 @@ def analyse_jd(
             model=model,
             messages=messages,
             temperature=temperature,
-            response_format=JobAnalysis,
+            response_format=output_model,
         )
     except Exception as e:  # network, auth, invalid JSON, ...
         raise AnalysisError(f"Model call failed ({provider}/{model}): {e}") from e

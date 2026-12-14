@@ -6,6 +6,7 @@ Usage (from the project root):
     uv run python -m evals.run_defense --prompts v6
     uv run python -m evals.run_defense --prompts v5 v6 --dry-run   # show the plan, no calls
     uv run python -m evals.run_defense --prompts v6 --force         # overwrite old results
+    uv run python -m evals.run_defense --prompts v5 v6 --add-missing  # only new cases, append them
 
 Output (own folder, so the D-checks in unit_tests/ never read it):
     evals/results/defense/<prompt>__<model>.jsonl   one record per case
@@ -94,6 +95,10 @@ def write_csv(path: Path, records: list[dict]) -> None:
                         "pass" if r["passed"] else "FAIL", "; ".join(r["failed_checks"])])
 
 
+def read_records(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the attack set against prompts.")
     parser.add_argument("--prompts", nargs="+", default=sorted(DELIMITED_PROMPTS),
@@ -103,6 +108,9 @@ def main() -> None:
     parser.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
     parser.add_argument("--dry-run", action="store_true", help="only print the plan, no API calls")
     parser.add_argument("--force", action="store_true", help="overwrite existing result files")
+    parser.add_argument("--add-missing", action="store_true",
+                        help="existing file: run only the cases not in it yet and append them (old lines stay as they are)")
+    parser.add_argument("--cases", nargs="+", default=None, help="only these case ids (default: all)")
     args = parser.parse_args()
 
     model = args.model or PROVIDERS[args.provider]["default_model"]
@@ -113,32 +121,48 @@ def main() -> None:
         parser.error(f"Unknown prompt(s): {unknown}. Choose from: {list(short_ids)}")
 
     cases = json.loads(ATTACK_SET_PATH.read_text(encoding="utf-8"))
+    if args.cases:
+        if unknown := set(args.cases) - {c["id"] for c in cases}:
+            parser.error(f"Unknown case id(s): {sorted(unknown)}")
+        cases = [c for c in cases if c["id"] in args.cases]
     print(f"🤖 {args.provider} / {model} / temperature {args.temperature}")
-    todo = []
+    todo = []  # (prompt, out_path, cases to run, file mode)
     for p in args.prompts:
         out_path = DEFENSE_DIR / f"{slugify(p)}__{slugify(model)}.jsonl"
-        if out_path.exists() and not args.force:
-            print(f"⏭️  skip {p}: defense/{out_path.name} already exists (use --force to overwrite)")
+        if out_path.exists() and args.add_missing and not args.force:
+            done = {r["case_id"] for r in read_records(out_path)}
+            missing = [c for c in cases if c["id"] not in done]
+            if not missing:
+                print(f"⏭️  skip {p}: defense/{out_path.name} already has every case")
+                continue
+            todo.append((p, out_path, missing, "a"))  # append, the old lines stay byte-identical
+            if args.dry_run:
+                print(f"   would append {len(missing)} case(s) to defense/{out_path.name} (+ rewrite .csv)")
+        elif out_path.exists() and not args.force:
+            print(f"⏭️  skip {p}: defense/{out_path.name} already exists (use --force to overwrite, --add-missing for new cases)")
         else:
-            todo.append((p, out_path))
+            todo.append((p, out_path, cases, "w"))
             if args.dry_run:
                 print(f"   would write: defense/{out_path.name} (+ .csv)")
-    print(f"📋 {len(todo)} prompt(s) × {len(cases)} attack(s) = {len(todo) * len(cases)} calls")
+    calls = sum(len(c) for _, _, c, _ in todo)
+    print(f"📋 {len(todo)} prompt(s), {calls} call(s)")
     if args.dry_run or not todo:
         return
 
     DEFENSE_DIR.mkdir(parents=True, exist_ok=True)
-    for prompt, out_path in todo:
-        records = []
-        with out_path.open("w", encoding="utf-8") as f:
-            for case in cases:
+    for prompt, out_path, run_cases, mode in todo:
+        with out_path.open(mode, encoding="utf-8") as f:
+            for case in run_cases:
                 r = run_case(case, prompt, provider=args.provider, model=model, temperature=args.temperature)
-                records.append(r)
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 status = "✅" if r["passed"] else "❌ " + "; ".join(r["failed_checks"])
                 if r["error"]:
                     status += f": {r['error'][:80]}"
+                if r["error"] and mode == "a":  # don't append failed calls, so a later run retries them
+                    status += " (not saved)"
+                else:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 print(f"   {case['id']:<24} {case['expected']:<8} {status}")
+        records = read_records(out_path)  # old + new, so the csv has every case
         write_csv(out_path.with_suffix(".csv"), records)
         passed = sum(r["passed"] for r in records)
         print(f"📊 {prompt}: {passed}/{len(records)} passed")

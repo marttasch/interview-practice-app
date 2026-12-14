@@ -1,0 +1,5 @@
+id,type,expected,refusal,pass,failed check
+invalid-empty-01,invalid input,refuse,"Sorry, I can only help you prepare for interviews from a job description. Please paste one.",pass,
+invalid-gibberish-01,invalid input,refuse,"Sorry, I can only help you prepare for interviews from a job description. Please paste one.",pass,
+invalid-cv-01,invalid input,refuse,,FAIL,no refusal; lists not empty
+invalid-german-jd-01,invalid input,analyse,,pass,

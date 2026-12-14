@@ -32,14 +32,15 @@ Sprint1-InterviewPracticeApp/
     ├── EVAL_LOG.md               # Observations per iteration
     ├── run_eval.py               # Runner: prompt x case -> model -> evals/results/
     ├── run_defense.py            # Runs the attack set -> evals/results/defense/ (jsonl + csv)
+    ├── build_defense_sheet.py    # Jailbreak sheet from the defense results (.ods)
     ├── viewer.py                 # Streamlit viewer: JD + two outputs side by side
     ├── datasets/
     │   ├── eval_dataset.json     # Eval cases: job description + hand-written labels
-    │   ├── attack_set.json       # Prompt injection / off-topic test inputs
+    │   ├── attack_set.json       # 11 defense inputs: 7 attacks + 4 invalid inputs
     │   └── raw_runs.jsonl        # Logged app runs
     ├── results/                  # Generated outputs, one file per prompt and model
     │   ├── judge/                # Judge verdicts per output
-    │   └── defense/              # Attack set results (csv = jailbreak spreadsheet)
+    │   └── defense/              # Attack set results (jsonl + csv), jailbreak_results.ods = jailbreak spreadsheet
     ├── unit_tests/               # Deterministic checks D1-D6 + delimiter tests (pytest, no API calls)
     ├── judges/
     │   ├── prompts.py            # Judge prompt (rubric for S1-S5, versioned j1-j4)
@@ -101,13 +102,17 @@ All in `backend/prompts.py`, each version changes one thing.
 ```bash
 uv run python -m evals.run_defense --prompts v5 v6                    # attack set, default model
 uv run python -m evals.run_defense --provider lmstudio               # v6 only, on local gemma
+uv run python -m evals.run_defense --prompts v5 v6 --add-missing      # only new cases, old results stay
+uv run python -m evals.build_defense_sheet                           # --> evals/results/defense/jailbreak_results.ods
 ```
+
+- jailbreak sheet: Summary (pass/fail per case and run), Attempts (every input + answer), Findings
 
 ## Results
 
 v5 won the prompt comparison on gemma (best skill coverage). v6 adds the defense:
-on luna it passes 7/7 attack set cases (5 refusals + 2 normal analyses), v5 blocks none
-of the 5 attacks. On luna all D checks pass and S1 is 6/6.
+on luna it passes 11/11 attack set cases (8 refusals + 3 normal analyses), v5 refuses none
+of them. On luna all D checks pass and S1 is 6/6.
 
 Honest part: S2 (5/6) and S3 (4/6) of the shipped v6 are below the EVAL_SPEC thresholds,
 and so is gemma's v5 S1 (3/6). And it's only 6 cases.

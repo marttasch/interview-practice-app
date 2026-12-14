@@ -1,0 +1,65 @@
+{
+  "seed": 42,
+  "created_at": "2026-12-12T13:18:17+01:00",
+  "n_outputs": 12,
+  "n_overlap": 0,
+  "n_outputs_requested": 12,
+  "n_overlap_requested": 0,
+  "labellers": [
+    "martin"
+  ],
+  "available_outputs": 36,
+  "overlap": [],
+  "assignments": {
+    "martin": [
+      {
+        "run": "v1 · gemma-4-e2b",
+        "case": "sales-figma-01"
+      },
+      {
+        "run": "v1 · gemma-4-e2b",
+        "case": "tech-gitlab-01"
+      },
+      {
+        "run": "v2 · gemma-4-e2b",
+        "case": "data-helloconnect-01"
+      },
+      {
+        "run": "v2 · gemma-4-e2b",
+        "case": "devops-qorelo-01"
+      },
+      {
+        "run": "v2.1 · gemma-4-e2b",
+        "case": "sales-figma-01"
+      },
+      {
+        "run": "v2.1 · gemma-4-e2b",
+        "case": "tech-gitlab-01"
+      },
+      {
+        "run": "v3 · gemma-4-e2b",
+        "case": "design-duolingo-01"
+      },
+      {
+        "run": "v3 · gemma-4-e2b",
+        "case": "devops-qorelo-01"
+      },
+      {
+        "run": "v4 · gemma-4-e2b",
+        "case": "design-duolingo-01"
+      },
+      {
+        "run": "v4 · gemma-4-e2b",
+        "case": "marketing-duolingo-01"
+      },
+      {
+        "run": "v5 · gemma-4-e2b",
+        "case": "data-helloconnect-01"
+      },
+      {
+        "run": "v5 · gemma-4-e2b",
+        "case": "design-duolingo-01"
+      }
+    ]
+  }
+}

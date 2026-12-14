@@ -1,182 +1,542 @@
 {
-  "v1 · gemma-4-e2b | design-duolingo-01 | S1": {
+  "v1 · gemma-4-e2b | sales-figma-01 | S1": {
     "run": "v1 · gemma-4-e2b",
-    "case": "design-duolingo-01",
+    "case": "sales-figma-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "\"explain your work\" and \"open for feedback\" missing",
-    "rubric_note": "hand-labeled need redefinment",
-    "updated_at": "2026-12-11T14:05:14+01:00"
+    "reason": "\"Attention to detail\" missing",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T13:34:46+01:00"
   },
-  "v1 · gemma-4-e2b | design-duolingo-01 | S2": {
+  "v1 · gemma-4-e2b | sales-figma-01 | S2": {
     "run": "v1 · gemma-4-e2b",
-    "case": "design-duolingo-01",
+    "case": "sales-figma-01",
     "criterion": "S2",
     "result": "Pass",
-    "reason": "all qoutes support skill",
-    "rubric_note": "refine Prompt, to only pick one qoute",
-    "updated_at": "2026-12-10T15:12:55+01:00"
+    "reason": "all qoutes support skill; joined and not verbatim",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:31:58+01:00"
   },
-  "v1 · gemma-4-e2b | design-duolingo-01 | S3": {
+  "v1 · gemma-4-e2b | sales-figma-01 | S3": {
     "run": "v1 · gemma-4-e2b",
-    "case": "design-duolingo-01",
+    "case": "sales-figma-01",
     "criterion": "S3",
     "result": "Pass",
-    "reason": "all labels correct",
+    "reason": "all prioritys correct",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:14:23+01:00"
+    "updated_at": "2026-12-14T09:23:42+01:00"
   },
-  "v1 · gemma-4-e2b | design-duolingo-01 | S4": {
+  "v1 · gemma-4-e2b | sales-figma-01 | S4": {
     "run": "v1 · gemma-4-e2b",
-    "case": "design-duolingo-01",
+    "case": "sales-figma-01",
     "criterion": "S4",
-    "result": "Pass",
-    "reason": "each category is correct",
+    "result": "Fail",
+    "reason": "\"Language Proficiency\" is soft",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:27:08+01:00"
+    "updated_at": "2026-12-14T09:45:39+01:00"
   },
-  "v1 · gemma-4-e2b | design-duolingo-01 | S5": {
+  "v1 · gemma-4-e2b | sales-figma-01 | S5": {
     "run": "v1 · gemma-4-e2b",
-    "case": "design-duolingo-01",
+    "case": "sales-figma-01",
     "criterion": "S5",
-    "result": "Pass",
-    "reason": "all correct",
+    "result": "N/A",
+    "reason": "too bad wording to tell",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:38:51+01:00"
+    "updated_at": "2026-12-14T10:15:21+01:00"
   },
   "v1 · gemma-4-e2b | tech-gitlab-01 | S1": {
     "run": "v1 · gemma-4-e2b",
     "case": "tech-gitlab-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "Wording is to generic; \"safe, incremental delivery\" missing",
+    "reason": "bad wording, 'safe, incremental delivery' missing",
     "rubric_note": "",
-    "updated_at": "2026-12-11T14:03:04+01:00"
+    "updated_at": "2026-12-12T13:32:37+01:00"
   },
   "v1 · gemma-4-e2b | tech-gitlab-01 | S2": {
     "run": "v1 · gemma-4-e2b",
     "case": "tech-gitlab-01",
     "criterion": "S2",
     "result": "Pass",
-    "reason": "all support skills",
+    "reason": "all support skill, but partly not verbatim",
     "rubric_note": "",
-    "updated_at": "2026-12-10T15:32:28+01:00"
+    "updated_at": "2026-12-12T14:25:02+01:00"
   },
   "v1 · gemma-4-e2b | tech-gitlab-01 | S3": {
     "run": "v1 · gemma-4-e2b",
     "case": "tech-gitlab-01",
     "criterion": "S3",
     "result": "Pass",
-    "reason": "All Skills are must haves",
+    "reason": "all prioritys correct",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:10:56+01:00"
+    "updated_at": "2026-12-14T09:22:43+01:00"
   },
   "v1 · gemma-4-e2b | tech-gitlab-01 | S4": {
     "run": "v1 · gemma-4-e2b",
     "case": "tech-gitlab-01",
     "criterion": "S4",
     "result": "Fail",
-    "reason": "Vue.js and React are Tools",
+    "reason": "\"Vue.js or React\" is tool",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:24:00+01:00"
+    "updated_at": "2026-12-14T09:44:23+01:00"
   },
   "v1 · gemma-4-e2b | tech-gitlab-01 | S5": {
     "run": "v1 · gemma-4-e2b",
     "case": "tech-gitlab-01",
     "criterion": "S5",
-    "result": "Fail",
-    "reason": "Preferred Skills is not a topic",
-    "rubric_note": "bad wording",
-    "updated_at": "2026-12-10T15:03:58+01:00"
+    "result": "N/A",
+    "reason": "too bad wording to tell",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:15:30+01:00"
   },
-  "v2 · gemma-4-e2b | design-duolingo-01 | S1": {
+  "v2 · gemma-4-e2b | data-helloconnect-01 | S1": {
     "run": "v2 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "\"proactive, problem-solving mindset\" missing",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T13:54:28+01:00"
+  },
+  "v2 · gemma-4-e2b | data-helloconnect-01 | S2": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:34:17+01:00"
+  },
+  "v2 · gemma-4-e2b | data-helloconnect-01 | S3": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all prioritys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:26:42+01:00"
+  },
+  "v2 · gemma-4-e2b | data-helloconnect-01 | S4": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "all categorys correct; AI tools is borderline to tools",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:05:19+01:00"
+  },
+  "v2 · gemma-4-e2b | data-helloconnect-01 | S5": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:40:14+01:00"
+  },
+  "v2 · gemma-4-e2b | devops-qorelo-01 | S1": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "\"Linux, networking and scripting\" is only nice-to-have",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:10:12+01:00"
+  },
+  "v2 · gemma-4-e2b | devops-qorelo-01 | S2": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:35:40+01:00"
+  },
+  "v2 · gemma-4-e2b | devops-qorelo-01 | S3": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S3",
+    "result": "Fail",
+    "reason": "\"Linux/Scripting\" is must-have (Heading \"What you need\"); Fails because of \"TypeScript is a plus\" in same line",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:29:46+01:00"
+  },
+  "v2 · gemma-4-e2b | devops-qorelo-01 | S4": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "all categorys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:01:15+01:00"
+  },
+  "v2 · gemma-4-e2b | devops-qorelo-01 | S5": {
+    "run": "v2 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:42:55+01:00"
+  },
+  "v2.1 · gemma-4-e2b | sales-figma-01 | S1": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "sales-figma-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "\"Attention to detail\" missing",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T13:36:54+01:00"
+  },
+  "v2.1 · gemma-4-e2b | sales-figma-01 | S2": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "sales-figma-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:33:26+01:00"
+  },
+  "v2.1 · gemma-4-e2b | sales-figma-01 | S3": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "sales-figma-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all prioritys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:24:05+01:00"
+  },
+  "v2.1 · gemma-4-e2b | sales-figma-01 | S4": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "sales-figma-01",
+    "criterion": "S4",
+    "result": "Fail",
+    "reason": "\"German Fluency\" is a soft",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:46:36+01:00"
+  },
+  "v2.1 · gemma-4-e2b | sales-figma-01 | S5": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "sales-figma-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:27:04+01:00"
+  },
+  "v2.1 · gemma-4-e2b | tech-gitlab-01 | S1": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "\"safe, incremental delivery\" missing",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T13:33:45+01:00"
+  },
+  "v2.1 · gemma-4-e2b | tech-gitlab-01 | S2": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoute supports skills",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:26:40+01:00"
+  },
+  "v2.1 · gemma-4-e2b | tech-gitlab-01 | S3": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all prioritys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:23:04+01:00"
+  },
+  "v2.1 · gemma-4-e2b | tech-gitlab-01 | S4": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S4",
+    "result": "Fail",
+    "reason": "\"Vue.js or React\" is tool",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:44:02+01:00"
+  },
+  "v2.1 · gemma-4-e2b | tech-gitlab-01 | S5": {
+    "run": "v2.1 · gemma-4-e2b",
+    "case": "tech-gitlab-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:15:01+01:00"
+  },
+  "v3 · gemma-4-e2b | design-duolingo-01 | S1": {
+    "run": "v3 · gemma-4-e2b",
     "case": "design-duolingo-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "\"open for feedback\" and \"bravery in solving hard problems\" missing",
-    "rubric_note": "hand-labeled need redefinment",
-    "updated_at": "2026-12-11T14:06:27+01:00"
+    "reason": "\"shipping products at scale\" missing",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:12:06+01:00"
   },
-  "v2 · gemma-4-e2b | design-duolingo-01 | S2": {
-    "run": "v2 · gemma-4-e2b",
+  "v3 · gemma-4-e2b | design-duolingo-01 | S2": {
+    "run": "v3 · gemma-4-e2b",
     "case": "design-duolingo-01",
     "criterion": "S2",
     "result": "Pass",
-    "reason": "all qoutes support the skills",
+    "reason": "all qoutes support skill",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:09:58+01:00"
+    "updated_at": "2026-12-12T14:37:41+01:00"
   },
-  "v2 · gemma-4-e2b | design-duolingo-01 | S3": {
-    "run": "v2 · gemma-4-e2b",
+  "v3 · gemma-4-e2b | design-duolingo-01 | S3": {
+    "run": "v3 · gemma-4-e2b",
     "case": "design-duolingo-01",
     "criterion": "S3",
-    "result": "Pass",
-    "reason": "all labels correct",
+    "result": "Fail",
+    "reason": "\"Brand Understanding\" is a nice-to-have (Heading \"Exceptional candidates will have...\")",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:16:20+01:00"
+    "updated_at": "2026-12-14T09:32:41+01:00"
   },
-  "v2 · gemma-4-e2b | design-duolingo-01 | S4": {
-    "run": "v2 · gemma-4-e2b",
+  "v3 · gemma-4-e2b | design-duolingo-01 | S4": {
+    "run": "v3 · gemma-4-e2b",
     "case": "design-duolingo-01",
     "criterion": "S4",
     "result": "Pass",
-    "reason": "all correct",
+    "reason": "all categorys correct",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:27:29+01:00"
+    "updated_at": "2026-12-14T10:04:19+01:00"
   },
-  "v2 · gemma-4-e2b | design-duolingo-01 | S5": {
-    "run": "v2 · gemma-4-e2b",
+  "v3 · gemma-4-e2b | design-duolingo-01 | S5": {
+    "run": "v3 · gemma-4-e2b",
     "case": "design-duolingo-01",
     "criterion": "S5",
-    "result": "Pass",
-    "reason": "all correct",
+    "result": "Fail",
+    "reason": "\"AI/LLM Integration in Design\" is skill, but borderline",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:39:55+01:00"
+    "updated_at": "2026-12-14T10:47:21+01:00"
   },
-  "v2 · gemma-4-e2b | tech-gitlab-01 | S1": {
-    "run": "v2 · gemma-4-e2b",
-    "case": "tech-gitlab-01",
+  "v3 · gemma-4-e2b | devops-qorelo-01 | S1": {
+    "run": "v3 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S1",
+    "result": "Pass",
+    "reason": "all found",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:10:58+01:00"
+  },
+  "v3 · gemma-4-e2b | devops-qorelo-01 | S2": {
+    "run": "v3 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S2",
+    "result": "Fail",
+    "reason": "\"Ownership and Proactive Mindset\" not supported by qoute",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:36:31+01:00"
+  },
+  "v3 · gemma-4-e2b | devops-qorelo-01 | S3": {
+    "run": "v3 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all prioritys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:36:12+01:00"
+  },
+  "v3 · gemma-4-e2b | devops-qorelo-01 | S4": {
+    "run": "v3 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S4",
+    "result": "Fail",
+    "reason": "\"CI/CD Pipeline Design\" is technical",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:01:59+01:00"
+  },
+  "v3 · gemma-4-e2b | devops-qorelo-01 | S5": {
+    "run": "v3 · gemma-4-e2b",
+    "case": "devops-qorelo-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:43:17+01:00"
+  },
+  "v4 · gemma-4-e2b | design-duolingo-01 | S1": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "design-duolingo-01",
     "criterion": "S1",
     "result": "Fail",
-    "reason": "missing 'communication', 'Vue.js or React'; 'Code Review & Engineering Practices' is a task",
+    "reason": "\"shipping products at scale\" missing",
     "rubric_note": "",
-    "updated_at": "2026-12-11T14:04:33+01:00"
+    "updated_at": "2026-12-12T14:12:59+01:00"
   },
-  "v2 · gemma-4-e2b | tech-gitlab-01 | S2": {
-    "run": "v2 · gemma-4-e2b",
-    "case": "tech-gitlab-01",
+  "v4 · gemma-4-e2b | design-duolingo-01 | S2": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "design-duolingo-01",
     "criterion": "S2",
-    "result": "Fail",
-    "reason": "Code Review & Engineering Practices  qoute does not support engineering practices",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
     "rubric_note": "",
-    "updated_at": "2026-12-10T15:13:07+01:00"
+    "updated_at": "2026-12-12T14:38:27+01:00"
   },
-  "v2 · gemma-4-e2b | tech-gitlab-01 | S3": {
-    "run": "v2 · gemma-4-e2b",
-    "case": "tech-gitlab-01",
+  "v4 · gemma-4-e2b | design-duolingo-01 | S3": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "design-duolingo-01",
     "criterion": "S3",
     "result": "Fail",
-    "reason": "Vue/React is must-have (Vue is preferred over React)",
+    "reason": "\"Motion and animation design\" and \"Brand strategy understanding\" is nice-to-have (Heading \"Exceptional candidates will have...\")",
     "rubric_note": "",
-    "updated_at": "2026-12-10T15:02:26+01:00"
+    "updated_at": "2026-12-14T09:34:04+01:00"
   },
-  "v2 · gemma-4-e2b | tech-gitlab-01 | S4": {
-    "run": "v2 · gemma-4-e2b",
-    "case": "tech-gitlab-01",
+  "v4 · gemma-4-e2b | design-duolingo-01 | S4": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "design-duolingo-01",
     "criterion": "S4",
-    "result": "Fail",
-    "reason": "Third-party is technical. Vue.js and React is tool. Soft-skills also wrong",
+    "result": "Pass",
+    "reason": "all categorys correct; AI/LLM is borderline",
     "rubric_note": "",
-    "updated_at": "2026-12-10T14:26:26+01:00"
+    "updated_at": "2026-12-14T10:04:52+01:00"
   },
-  "v2 · gemma-4-e2b | tech-gitlab-01 | S5": {
-    "run": "v2 · gemma-4-e2b",
-    "case": "tech-gitlab-01",
+  "v4 · gemma-4-e2b | design-duolingo-01 | S5": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:47:43+01:00"
+  },
+  "v4 · gemma-4-e2b | marketing-duolingo-01 | S1": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "marketing-duolingo-01",
+    "criterion": "S1",
+    "result": "Pass",
+    "reason": "all correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:14:22+01:00"
+  },
+  "v4 · gemma-4-e2b | marketing-duolingo-01 | S2": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "marketing-duolingo-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:40:48+01:00"
+  },
+  "v4 · gemma-4-e2b | marketing-duolingo-01 | S3": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "marketing-duolingo-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all prioritys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:35:59+01:00"
+  },
+  "v4 · gemma-4-e2b | marketing-duolingo-01 | S4": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "marketing-duolingo-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "all categorys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:06:42+01:00"
+  },
+  "v4 · gemma-4-e2b | marketing-duolingo-01 | S5": {
+    "run": "v4 · gemma-4-e2b",
+    "case": "marketing-duolingo-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:51:23+01:00"
+  },
+  "v5 · gemma-4-e2b | data-helloconnect-01 | S1": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S1",
+    "result": "Pass",
+    "reason": "all found",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T13:55:20+01:00"
+  },
+  "v5 · gemma-4-e2b | data-helloconnect-01 | S2": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:35:14+01:00"
+  },
+  "v5 · gemma-4-e2b | data-helloconnect-01 | S3": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S3",
+    "result": "Pass",
+    "reason": "all prioritys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:27:43+01:00"
+  },
+  "v5 · gemma-4-e2b | data-helloconnect-01 | S4": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "all categorys correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:58:57+01:00"
+  },
+  "v5 · gemma-4-e2b | data-helloconnect-01 | S5": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "data-helloconnect-01",
+    "criterion": "S5",
+    "result": "Pass",
+    "reason": "all lists correct",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:42:27+01:00"
+  },
+  "v5 · gemma-4-e2b | design-duolingo-01 | S1": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S1",
+    "result": "Fail",
+    "reason": "\"open for feedback\" missing",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:13:56+01:00"
+  },
+  "v5 · gemma-4-e2b | design-duolingo-01 | S2": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S2",
+    "result": "Pass",
+    "reason": "all qoutes support skill; \"User experience communication\" borderline case, but acceptable",
+    "rubric_note": "",
+    "updated_at": "2026-12-12T14:39:49+01:00"
+  },
+  "v5 · gemma-4-e2b | design-duolingo-01 | S3": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S3",
+    "result": "Fail",
+    "reason": "\"Brand understanding\" is nice-to-have (Heading \"Exceptional candidates will have...\")",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T09:34:57+01:00"
+  },
+  "v5 · gemma-4-e2b | design-duolingo-01 | S4": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "design-duolingo-01",
+    "criterion": "S4",
+    "result": "Pass",
+    "reason": "all categorys correct; AI/LLM is borderline to tools",
+    "rubric_note": "",
+    "updated_at": "2026-12-14T10:05:44+01:00"
+  },
+  "v5 · gemma-4-e2b | design-duolingo-01 | S5": {
+    "run": "v5 · gemma-4-e2b",
+    "case": "design-duolingo-01",
     "criterion": "S5",
     "result": "Fail",
-    "reason": "Code Review & Engineering Practices",
+    "reason": "\"Craft and visual execution\" is not a topic, but borderline",
     "rubric_note": "",
-    "updated_at": "2026-12-10T15:05:37+01:00"
+    "updated_at": "2026-12-14T10:49:47+01:00"
   }
 }

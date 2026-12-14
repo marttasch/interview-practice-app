@@ -1,6 +1,7 @@
 """Stage 1: the LLM call that turns a job description into a JobAnalysis."""
 
 import os
+import re
 import tomllib
 from functools import lru_cache
 from pathlib import Path
@@ -45,6 +46,21 @@ def get_client(provider: str = DEFAULT_PROVIDER) -> OpenAI:
     )
 
 
+# 🛡️ Any <job_description> or </job_description> tag, any case, extra spaces or attributes
+# (e.g. "< / Job_Description >"). Used to stop a JD from closing our tags early.
+JD_TAG = re.compile(r"<\s*(/?)\s*job_description\b[^>]*>", re.IGNORECASE)
+
+
+def wrap_jd(jd_text: str) -> str:
+    """Put the JD between <job_description> tags (the delimiters the v6 prompt talks about).
+
+    Tags already inside the text become [job_description] / [/job_description],
+    so an attacker can't close the block and write "system instructions" after it.
+    """
+    safe = JD_TAG.sub(lambda m: f"[{m.group(1)}job_description]", jd_text)
+    return f"<job_description>\n{safe}\n</job_description>"
+
+
 def analyse_jd(
     jd_text: str,
     system_prompt: str,
@@ -52,16 +68,18 @@ def analyse_jd(
     temperature: float = DEFAULT_TEMPERATURE,
     provider: str = DEFAULT_PROVIDER,
     output_model: type[BaseModel] = JobAnalysis,
+    delimit: bool = False,
 ) -> tuple[JobAnalysis, CompletionUsage | None]:
     """Send the JD to the LLM and get a validated JobAnalysis back.
 
     output_model: the schema to enforce (see prompts.output_model_for).
+    delimit: wrap the JD in <job_description> tags (True for prompts in prompts.DELIMITED_PROMPTS).
 
     Returns (analysis, usage) so you can also look at the token counts.
     """
     messages: list[ChatCompletionMessageParam] = [
         {"role": "system", "content": system_prompt},  # 🎭 the rules
-        {"role": "user", "content": jd_text},          # 📄 the data
+        {"role": "user", "content": wrap_jd(jd_text) if delimit else jd_text},  # 📄 the data
     ]
     try:
         # .parse() + response_format=JobAnalysis = structured output:

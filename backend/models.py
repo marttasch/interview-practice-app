@@ -46,3 +46,17 @@ class JobAnalysisCoT(BaseModel):
     skills: list[Skill]
     topics: list[Topic]
     tasks: list[Task]
+
+
+class JobAnalysisGuarded(BaseModel):
+    """JobAnalysisCoT + `refusal` for the defensive prompt (v6). Off-topic input -> refusal set, everything else empty."""
+
+    refusal: str | None = Field(
+        description="null for a real job description. Otherwise one short, polite English sentence "
+        "that says what this app does and asks for a job description."
+    )
+    reasoning: str = Field(description="Your step-by-step notes, following the CHAIN OF THOUGHT steps. Short notes, not prose.")
+    role: Role | None
+    skills: list[Skill]
+    topics: list[Topic]
+    tasks: list[Task]

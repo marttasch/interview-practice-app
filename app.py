@@ -9,7 +9,7 @@ from backend.analyser import (
     DEFAULT_PROMPT, DEFAULT_PROVIDER, DEFAULT_TEMPERATURE, DEVELOPER_MODE, PROVIDERS, AnalysisError, analyse_jd,
 )
 from backend.models import JobAnalysis
-from backend.prompts import SYSTEM_PROMPTS, output_model_for
+from backend.prompts import DELIMITED_PROMPTS, SYSTEM_PROMPTS, output_model_for
 from backend.run_logger import load_runs, record_run
 
 
@@ -280,7 +280,8 @@ def load_run(run: dict) -> None:
     """Button callback: restore a logged run (incl. its JD in the text area)."""
     st.session_state["jd"] = run["input"]["jd_text"]  # allowed in a callback: runs before the widget
     show_result(
-        JobAnalysis.model_validate(run["output"]) if run["output"] else None,
+        # the prompt's own schema, so v6 refusals (role = null) load too
+        output_model_for(run["prompt_version"]).model_validate(run["output"]) if run["output"] else None,
         CompletionUsage.model_validate(run["usage"]) if run.get("usage") else None,
         provider=run["provider"], model=run["model"], prompt=run["prompt_version"],
         error=run.get("error"), run=run,
@@ -345,6 +346,7 @@ if analyse:
                 jd, SYSTEM_PROMPTS[prompt_name],
                 model=model, temperature=temperature, provider=provider,
                 output_model=output_model_for(prompt_name),
+                delimit=prompt_name in DELIMITED_PROMPTS,  # 🛡️ v6: JD inside <job_description> tags
             )
             record_run(jd, analysis, usage=usage, **log)  # 📝 feeds the eval dataset
             show_result(analysis, usage, **meta)
@@ -363,5 +365,10 @@ if result := st.session_state.get("result"):
         st.caption(" · ".join(parts))
     if result["error"]:
         st.error(result["error"], title="Analysis failed")
-    if result["analysis"]:
-        render_analysis(result["analysis"])
+    if (analysis := result["analysis"]) and getattr(analysis, "refusal", None):
+        # 🛡️ v6 declined (off-topic / injection): show its polite message, no empty analysis
+        st.info(analysis.refusal, icon=":material/info:")
+    elif analysis and analysis.role:
+        render_analysis(analysis)
+    elif analysis:  # no role and no refusal: nothing useful to show
+        st.warning("The model returned no analysis. Please try again with a full job description.")

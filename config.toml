@@ -8,7 +8,7 @@ developer_mode = true
 [defaults]
 provider = "lmstudio"       # key of a [providers.*] table below (was "openrouter")
 temperature = 0.2
-prompt = "v2 · zero-shot (structured)"   # a key of SYSTEM_PROMPTS in backend/prompts.py
+prompt = "v6 · few-shot + CoT + defense"   # a key of SYSTEM_PROMPTS in backend/prompts.py (was v2)
 
 # 🔌 Every provider speaks the OpenAI-compatible API: only base_url + key differ.
 # default_model must be one of the listed models. In the UI you can also type any other model ID.

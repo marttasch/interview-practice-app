@@ -362,6 +362,8 @@ if result := st.session_state.get("result"):
         parts = [f"Model: {result['model']}", f"Prompt: {result['prompt']}"]
         if usage := result["usage"]:
             parts.append(f"Tokens: {usage.prompt_tokens} in · {usage.completion_tokens} out")
+            if (cost := getattr(usage, "cost", None)) is not None:  # OpenRouter only, LM Studio has none
+                parts.append(f"Cost: ${cost:.4f}")
         st.caption(" · ".join(parts))
     if result["error"]:
         st.error(result["error"], title="Analysis failed")

@@ -72,6 +72,7 @@
       "title": "DevOps Engineer",
       "company": "Qorelo",
       "seniority": [
+        "junior",
         "mid"
       ],
       "must_have_skills": [
@@ -84,7 +85,7 @@
         "compliance ownership (ISO 27001 / SOC 2)"
       ]
     },
-    "notes": "Qorelo DevOps Engineer. Infra domain, tool-heavy JD.",
+    "notes": "Qorelo DevOps Engineer. Infra domain, tool-heavy JD. Seniority junior or mid: \"at least 2 years\", no level in the title (the job board says Mid).",
     "source_file": "data/job_descriptions/tech/infra-security/02-devops-engineer--qorelo.md"
   },
   {

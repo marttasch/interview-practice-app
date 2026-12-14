@@ -12,7 +12,7 @@ Bump JUDGE_PROMPT_VERSION every time you change the prompt, so judge results
 stay comparable (it's saved with every verdict).
 """
 
-JUDGE_PROMPT_VERSION = "j3"   # j3: frameworks = tools, neutral S4 example (the old Vue/React one came from the GitLab JD). j2: S3 rule for preference words
+JUDGE_PROMPT_VERSION = "j4"   # j4: S1 umbrella terms, S2 check each pair (calibration 2026-12-14). j3: frameworks = tools, neutral S4 example (the old Vue/React one came from the GitLab JD). j2: S3 rule for preference words
 
 JUDGE_SYSTEM_PROMPT = """
 You are a judge. You grade the output of an LLM against the given criteria.
@@ -27,11 +27,16 @@ You are a judge. You grade the output of an LLM against the given criteria.
 - You check that every item in <must_have_skills> is covered in the analysis.
 - Reference: hand-labelled <must_have_skills> and analysis
 - Pass: Skill needs to cover the same meaning. Wording can differ. Skills must be listed in the skills list.
+- Umbrella terms: a broad must-have (a field or role area) is covered when the specific skills in the list together clearly cover it. No single skill needs to repeat the umbrella term.
+  - "Backend engineering" is covered by "API design", "Database modelling" and "Server-side Python".
 
 ### S2 Evidence supports skill
 - You check that each quote actually supports the skill it's attached to.
 - Reference: JD text
 - Pass: The quote covers the selected skill
+- Check each skill + quote pair on its own. One unsupported pair = fail.
+- Ask: "Does this quote show that the JD asks for this ability?" A shared word is not enough.
+  - "You will own the billing system" describes a job duty. It doesn't prove a soft skill like "Ownership mindset".
 
 ### S3 Priority correct
 - You check that each must-have/nice-to-have label is justified by the JD wording.

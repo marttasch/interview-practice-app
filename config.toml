@@ -6,7 +6,7 @@
 developer_mode = true
 
 [defaults]
-provider = "lmstudio"       # key of a [providers.*] table below (was "openrouter")
+provider = "openrouter"     # key of a [providers.*] table below (was "lmstudio")
 temperature = 0.2
 prompt = "v6 · few-shot + CoT + defense"   # a key of SYSTEM_PROMPTS in backend/prompts.py (was v2)
 

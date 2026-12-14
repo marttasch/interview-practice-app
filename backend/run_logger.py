@@ -1,4 +1,4 @@
-"""Log every analysis run to a JSONL file (EDD step 3: logged runs -> dataset).
+"""Log every analysis run to a JSONL file.
 
 JSONL = one JSON object per line, so a new run is simply appended.
 Pretty view in the terminal: jq . evals/datasets/raw_runs.jsonl

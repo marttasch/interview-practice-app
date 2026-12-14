@@ -1,4 +1,4 @@
-"""LLM-as-judge rubric (EDD step 4). ✍️ Martin writes this part.
+"""LLM-as-judge rubric.
 
 The runner (run_judge.py) sends:
 - system message = JUDGE_SYSTEM_PROMPT (below)
@@ -12,7 +12,7 @@ Bump JUDGE_PROMPT_VERSION every time you change the prompt, so judge results
 stay comparable (it's saved with every verdict).
 """
 
-JUDGE_PROMPT_VERSION = "j4"   # j4: S1 umbrella terms, S2 check each pair (calibration 2026-12-14). j3: frameworks = tools, neutral S4 example (the old Vue/React one came from the GitLab JD). j2: S3 rule for preference words
+JUDGE_PROMPT_VERSION = "j4"   # j4: S1 umbrella terms, S2 check each pair. Older versions: evals/EVAL_LOG.md
 
 JUDGE_SYSTEM_PROMPT = """
 You are a judge. You grade the output of an LLM against the given criteria.

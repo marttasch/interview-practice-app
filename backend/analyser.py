@@ -1,4 +1,4 @@
-"""Stage 1: the LLM call that turns a job description into a JobAnalysis."""
+"""The LLM call that turns a job description into a JobAnalysis."""
 
 import os
 import re

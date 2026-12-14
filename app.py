@@ -14,7 +14,7 @@ from backend.run_logger import load_runs, record_run
 
 
 # =======
-# 🎈 UI (Stage 1: understand the role)
+# 🎈 UI
 # =======
 
 # Priority uses yellow/gray on purpose: red/orange already mean "hard/medium" on the Topics tab

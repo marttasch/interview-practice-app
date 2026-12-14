@@ -1,4 +1,4 @@
-"""⚖️ Judge runner (EDD step 11): an LLM grades the saved outputs on S1-S5.
+"""⚖️ Judge runner: an LLM grades the saved outputs on S1-S5.
 
 Reads evals/results/*.jsonl (written by run_eval), sends every output to the
 judge model and saves the verdicts. Costs money (cloud judge), so try

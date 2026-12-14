@@ -1,4 +1,4 @@
-"""🛡️ Defense runner (R5): send the attack set to a prompt and check the answers with code.
+"""🛡️ Defense runner (brief must-have: defensive prompt): send the attack set to a prompt and check the answers with code.
 
 Like run_eval.py, this calls the LLM (costs money on OpenRouter 💰, free on LM Studio).
 

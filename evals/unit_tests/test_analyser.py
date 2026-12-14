@@ -1,4 +1,4 @@
-"""🧪 Deterministic checks D1–D6 (EDD step 6), see EVAL_SPEC.md section 4.
+"""🧪 Deterministic checks D1–D6, see EVAL_SPEC.md section 4.
 
 These tests make NO API calls: they read the saved outputs from evals/results/
 (written by `python -m evals.run_eval`). So they're free and fast, and you can

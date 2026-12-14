@@ -6,9 +6,9 @@
 developer_mode = true
 
 [defaults]
-provider = "openrouter"     # key of a [providers.*] table below (was "lmstudio")
+provider = "openrouter"     # key of a [providers.*] table below
 temperature = 0.2
-prompt = "v6 · few-shot + CoT + defense"   # a key of SYSTEM_PROMPTS in backend/prompts.py (was v2)
+prompt = "v6 · few-shot + CoT + defense"   # a key of SYSTEM_PROMPTS in backend/prompts.py
 
 # 🔌 Every provider speaks the OpenAI-compatible API: only base_url + key differ.
 # default_model must be one of the listed models. In the UI you can also type any other model ID.
@@ -47,10 +47,10 @@ models = [
 
 [providers.lmstudio]
 label = "🏠 LM Studio (local)"
-base_url = "http://10.147.20.26:1234/v1"   # override with LMSTUDIO_BASE_URL in .env
+base_url = "http://localhost:1234/v1"   # override with LMSTUDIO_BASE_URL in .env
 api_key_env = "LM_API_TOKEN"
 timeout = 600   # local models are slower
-default_model = "google/gemma-4-e2b"   # was "qwen3.6-35b-a3b"
+default_model = "google/gemma-4-e2b"
 models = [
     "qwen3.6-35b-a3b",
     "qwen3.5-9b",

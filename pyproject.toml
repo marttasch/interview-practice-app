@@ -1,7 +1,7 @@
 [project]
 name = "sprint1-interviewpracticeapp"
 version = "0.1.0"
-description = "Add your description here"
+description = "Streamlit app for interview prep: analyses a job description with an LLM, plus a prompt evaluation pipeline"
 readme = "README.md"
 authors = [
     { name = "Martin Tasch", email = "76065877+marttasch@users.noreply.github.com" }

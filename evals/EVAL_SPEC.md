@@ -1,11 +1,11 @@
-# 📋 Eval spec: Stage 1 (JD analyser)
+# 📋 Eval spec: JD analyser
 
-> **Goal of this eval:** find out which of the 5 system prompts gives the most **trustworthy** job analysis, measured instead of guessed.
-> Realistic EDD (see `PLAN.md`): spec → dataset → code checks → 1 judge → calibrate → compare.
+> **Goal of this eval:** find out which of the system prompts v1-v5 (v6 = defense, added later) gives the most **trustworthy** job analysis, measured instead of guessed.
+> Realistic evaluation-driven development (EDD): spec → dataset → code checks → 1 judge → calibrate → compare.
 
 ---
 
-## 1. What should Stage 1 do?
+## 1. What should the JD analyser do?
 
 **Input:** the text of one job description (JD).
 
@@ -124,29 +124,29 @@
 - Threshold: ≥ 80 % Pass
 - Source: Iteration 1 in `EVAL_LOG.md` (e.g. "incident response" as a skill, "Mentor and lead" missing as a topic)
 
-**Not measured:** difficulty (too subjective, see rank 7). The topic/question quality is left for v2, if there's time.
+**Not measured:** difficulty (too subjective, see rank 7). The topic/question quality is left for a later round, if there's time.
 
 ---
 
 ## 5. Dataset (`evals/datasets/eval_dataset.json`)
 
-**8 cases**, picked from `data/job_descriptions/` for **variety + edge cases** (not just easy ones):
+**6 cases**: the first 2 from logged app runs (`raw_runs.jsonl`, `source_run_id` set), the other 4 straight from `data/job_descriptions/` (`source_file` set):
 
-1. **Junior Analytics Engineer: HelloConnect (HelloFresh)**: tech baseline, a company with a parent company
-2. **Sr. Frontend Engineer: Celonis**: abbreviated seniority ("Sr.")
-3. **Site Reliability Engineer: GitLab**: ambiguous seniority ("Mid to Senior Staff")
-4. **(Junior) Security Analyst\*in (gn\*): CSOC**: 🇩🇪 German JD + gender suffix in the title
-5. **Sozialarbeiter (m/w/d): Caritas**: 🇩🇪 German, non-tech, few "hard" skills
-6. **Community Staff Nurse: Dorset HealthCare NHS**: non-tech, seniority as a pay band ("Band 5")
-7. **Coordinator for a Medical Project: Med'EqualiTeam**: volunteer role, entry level
-8. 🧪 **Synthetic: one JD with the company name removed**: tests "company = null" (anti-hallucination)
+1. `tech-gitlab-01`
+2. `design-duolingo-01`
+3. `data-helloconnect-01`
+4. `devops-qorelo-01`
+5. `sales-figma-01`
+6. `marketing-duolingo-01`
+
+Planned were 8 (incl. German and non-tech JDs). It ended with 6, only tech + business JDs, because labelling takes time.
 
 ⚠️ **Strip the metadata header** (🔗 Source, 📍 Location, 🎚️ Seniority) before sending a JD. It's *our* note, and it gives the seniority away, so D5 would be too easy.
 
 **One case looks like this:**
 ```json
 {
-  "id": "data-ai-01",
+  "id": "data-helloconnect-01",
   "jd_text": "…the JD text only, without the metadata header…",
   "expected": {
     "title": "Junior Analytics Engineer",
@@ -157,7 +157,7 @@
   "notes": "why this case is interesting"
 }
 ```
-🏷️ Martin writes the `expected` labels **by hand, before running any prompt** (no peeking at model output → no bias).
+🏷️ Martin writes the `expected` labels **by hand, before running any prompt** (no peeking at model output → no bias). Later changes only for real label errors, each one logged in EVAL_LOG.
 
 ---
 
@@ -175,8 +175,8 @@
 ---
 
 ## 7. Calibration (judge vs. Martin)
-1. Run 1–2 prompts over the dataset → ~10 outputs
-2. Martin labels S1–S5 by hand: Pass / Fail / N/A + a one-line reason (spreadsheet)
+1. Run the prompts over the dataset → 12 outputs (2 per prompt)
+2. Martin labels S1–S5 by hand: Pass / Fail / N/A + a one-line reason (review app)
 3. Compare with the judge:
    - 🎯 Agreement ≥ 80 % per criterion
    - 🚨 **False passes** (the judge says Pass, Martin says Fail) on S1/S2: **target 0**, because they're the dangerous ones
@@ -185,10 +185,10 @@
 ---
 
 ## 8. Prompt comparison (the actual experiment)
-- 🔬 **Fixed:** model `google/gemma-4-e2b` (local, LM Studio = the app's default in `config.toml`), temperature `0.2`, the same 6 cases
-  **Why Gemma:** the eval tests prompt + model *together*, so it must use the model the app ships with. Free, local, private 🐧. (The brief's default `openai/gpt-6-luna` is a candidate for a later model comparison.)
-- 🔀 **Varied:** only the system prompt (5 versions). **Why:** change one thing at a time.
-- 📊 **Report:** a table of prompt × criterion pass rates + avg tokens + cost
+- 🔬 **Fixed for the v1-v5 comparison:** model `google/gemma-4-e2b` (local, LM Studio, free), temperature `0.2`, the same 6 cases
+  The app default is now `openai/gpt-6-luna` + v6, see EVAL_LOG iteration 4.
+- 🔀 **Varied:** only the system prompt (6 versions: v1, v2, v2.1, v3-v5). **Why:** change one thing at a time.
+- 📊 **Report:** a table of prompt × criterion pass rates + avg tokens + cost (comparison table written by hand in EVAL_LOG)
 
 **🏆 Winner rule (set BEFORE seeing results, updated 2026-12-11):**
 1. Gate: D1–D6 should all pass. If no prompt passes all of them, the prompt(s) with the fewest D fails go on.
@@ -203,15 +203,15 @@ S4 Category and S5 Placement are still judged (same judge call), but they don't 
 ---
 
 ## 9. Budget 💰
-Per run ≈ 2k tokens in + 1.5k out.
-- 🏠 Analysis calls run locally on Gemma → **$0**, but slower (local GPU time)
-- ⚖️ Judge calls on Haiku at ~$0.10 / $0.50 per 1M tokens: 5 prompts × 8 cases = **40 judge calls ≈ $0.05**
-- Even 3 repeat runs (to check variance) stay under **$0.20** ✅
+≈ 2-8k tokens per call.
+- 🏠 Analysis calls on Gemma run locally → **$0**, but slower (local GPU time)
+- Analysis calls on luna cost money: ~$0.01 per prompt for all 6 cases
+- ⚖️ Judge on Haiku, majority of 3: **≈ $0.15 per 36 outputs**
 
 ---
 
 ## 10. Known limitations of this eval
-- 📉 **8 cases is small:** fine for spotting big differences, but not for proving small ones
+- 📉 **6 cases is small:** fine for spotting big differences, but not for proving small ones
 - 🎲 **1 run per case:** temperature 0.2 still varies, so ideally repeat the run 2–3× if the budget allows
 - 🏷️ **The labels come from one person:** Martin's view of "must-have" is a judgment call too
 - ⚖️ **The judge is an LLM:** it can be wrong even after calibration, so spot-check the failures by hand
@@ -221,4 +221,4 @@ Per run ≈ 2k tokens in + 1.5k out.
 ---
 
 ## 11. Out of scope (on purpose)
-DeepEval (parked) · model comparison · temperature sweep · Stage 2/3 eval · topic/question quality (maybe v2)
+DeepEval (parked) · model comparison (only gemma vs. luna on v5/v6) · temperature sweep · topic/question quality (maybe a later round)

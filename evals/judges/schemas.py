@@ -1,4 +1,4 @@
-"""Pydantic models for the judge output (EDD step 4).
+"""Pydantic models for the judge output.
 
 One verdict per criterion S1-S5 (see EVAL_SPEC.md section 4 + 6).
 Field order matters: the model writes the fields top to bottom, so `reason`

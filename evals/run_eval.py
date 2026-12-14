@@ -1,7 +1,7 @@
-"""🏃 Eval runner (EDD step 8): generate outputs for prompt × case and save them.
+"""🏃 Eval runner: generate outputs for prompt × case and save them.
 
-This is the ONLY eval step that calls the LLM (and costs money 💰).
-The checks (unit_tests/, later judges/) only READ the saved results.
+This step calls the LLM under test (costs money 💰). The checks in unit_tests/
+only READ the saved results, judges/ grades them with a separate judge model.
 
 Usage (from the project root):
     uv run python -m evals.run_eval                       # all prompts, defaults from config.toml

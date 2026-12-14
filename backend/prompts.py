@@ -1,4 +1,4 @@
-"""System prompts for Stage 1 (JD analyser).
+"""System prompts for the JD analyser.
 
 One variable per prompt version. The registry key is logged as prompt_version,
 so runs and eval results can be compared per prompt.
@@ -20,16 +20,7 @@ from backend.models import JobAnalysis, JobAnalysisCoT, JobAnalysisGuarded
 
 
 # ---------------------------------------------------------------------------
-# ✍️ v1: zero-shot baseline
-#
-# Think about:
-#   - 🎭 Who is the model? (role)
-#   - 🎯 What exactly should it do with the job description?
-#   - 📐 What should it return? (the JSON shape is enforced by the Pydantic
-#        model JobAnalysis, but the prompt can explain what the fields MEAN)
-#   - 🚫 What should it NOT do? (e.g. invent skills that aren't in the JD)
-#
-# Zero-shot = instructions only, NO examples.
+# ✍️ v1: zero-shot baseline, instructions only (no examples)
 # ---------------------------------------------------------------------------
 SYSTEM_PROMPT_V1 = """
 You are a helpful Job Interview Preparation Assistant.
@@ -39,11 +30,10 @@ Dont make anything up! You can only use informations you find in the Job Descrip
 """
 
 # ---------------------------------------------------------------------------
-# ✍️ v2: zero-shot, structured (written by Claude as a reference)
+# ✍️ v2: zero-shot, structured
 #
 # Still zero-shot (no examples), but with clear sections:
 # ROLE -> TASK -> FIELD GUIDE -> RULES -> INPUT.
-# Compare its output with v1 to see how much structure alone changes.
 # ---------------------------------------------------------------------------
 SYSTEM_PROMPT_V2 = """
 # ROLE
@@ -936,7 +926,7 @@ The user message contains only the job description.
 # ---------------------------------------------------------------------------
 # 🛡️ v6: defensive (v5 + a SCOPE AND SAFETY block)
 #
-# Only change vs v5: the defense block below (in place of the old # INPUT),
+# Only change vs v5: the defense block below (in place of v5's # INPUT),
 # and the example output gets "refusal": null to match the schema.
 # The code wraps the JD in <job_description> tags (DELIMITED_PROMPTS below).
 # Schema: JobAnalysisGuarded (refusal first).
@@ -982,7 +972,7 @@ SYSTEM_PROMPT_V6 = (
 
 
 # Registry: name shown in the UI -> prompt text. Keys are logged as
-# prompt_version, so never rename an existing key. Add v3, v4, ... here.
+# prompt_version, so never rename an existing key.
 SYSTEM_PROMPTS = {
     "v1 · zero-shot": SYSTEM_PROMPT_V1,
     "v2 · zero-shot (structured)": SYSTEM_PROMPT_V2,

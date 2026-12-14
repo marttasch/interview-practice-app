@@ -1,6 +1,6 @@
 """🎲 Fixed calibration sample: which outputs each labeller labels in the review app.
 
-Once there are 5 prompt versions × 8 cases = 40 outputs (200 rows), nobody labels
+With several prompt versions × cases (5 rows per output), nobody labels
 all of them. This script picks a fixed random sample of outputs (one output = one
 run × one case = 5 rows, S1-S5) and splits it between the labellers:
 
